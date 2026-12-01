@@ -3,8 +3,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"github.com/lib/pq"
+)
+
+var (
+	ErrNotFound = errors.New("resouce not found")
 )
 
 type Post struct {
@@ -43,4 +48,37 @@ func (s *PostStore) Create(ctx context.Context, post *Post) error {
 	}
 	return nil
 
+}
+
+func (s *PostStore) GetPostById(ctx context.Context, postID int64) (*Post, error) {
+	var post Post
+	query := `
+		SELECT post_id,content,title,tags,created_at,updated_at
+		FROM posts  
+		WHERE post_id=$1
+	`
+
+	err := s.db.QueryRowContext(
+		ctx,
+		query,
+		postID,
+	).Scan(
+		&post.PostID,
+		&post.Content,
+		&post.Title,
+		pq.Array(&post.Tags),
+		&post.CreatedAt,
+		&post.UpdatedAt,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, ErrNotFound
+		default:
+			return nil, err
+		}
+
+	}
+
+	return &post, nil
 }

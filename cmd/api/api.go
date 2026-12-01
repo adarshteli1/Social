@@ -42,7 +42,12 @@ func (app *application) mount() http.Handler {
 
 		router.Route("/posts", func(router chi.Router) {
 			router.Post("/", app.createPostHandler)
+
+			router.Route("/{post_id}",func(router chi.Router){
+				router.Get("/",app.getPostHandler)
+			})
 		})
+
 	})
 
 	return router
