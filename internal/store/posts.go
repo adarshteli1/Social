@@ -53,7 +53,7 @@ func (s *PostStore) Create(ctx context.Context, post *Post) error {
 func (s *PostStore) GetPostById(ctx context.Context, postID int64) (*Post, error) {
 	var post Post
 	query := `
-		SELECT post_id,content,title,tags,created_at,updated_at
+		SELECT post_id,content,title,user_id,tags,created_at,updated_at
 		FROM posts  
 		WHERE post_id=$1
 	`
@@ -66,6 +66,7 @@ func (s *PostStore) GetPostById(ctx context.Context, postID int64) (*Post, error
 		&post.PostID,
 		&post.Content,
 		&post.Title,
+		&post.UserId,
 		pq.Array(&post.Tags),
 		&post.CreatedAt,
 		&post.UpdatedAt,
