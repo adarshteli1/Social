@@ -9,6 +9,8 @@ import (
 	"github.com/joho/godotenv"
 )
 
+const version = "1.0"
+
 func main() {
 
 	if err := godotenv.Load(); err != nil {
@@ -23,6 +25,7 @@ func main() {
 			maxIdleConnections: env.GetInt("DB_MAX_IDLE_CONNECTIONS", 30),
 			maxIdleTime:        env.GetString("DB_IDLE_TIME", "15m"),
 		},
+		env: env.GetString("ENV", "devlopment"),
 	}
 
 	db, err := db.New(

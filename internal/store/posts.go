@@ -3,12 +3,14 @@ package store
 import (
 	"context"
 	"database/sql"
+
+	"github.com/lib/pq"
 )
 
 type Post struct {
 	PostID    int64    `json:"post_id"`
 	Content   string   `json:"content"`
-	Title     string   `json:"tittle"`
+	Title     string   `json:"title"`
 	UserId    int64    `json:"user_id"`
 	Tags      []string `json:"tags"`
 	CreatedAt string   `json:"created_at"`
@@ -30,7 +32,7 @@ func (s *PostStore) Create(ctx context.Context, post *Post) error {
 		post.Content,
 		post.Title,
 		post.UserId,
-		post.Tags,
+		pq.Array(post.Tags),
 	).Scan(
 		&post.PostID,
 		&post.CreatedAt,
