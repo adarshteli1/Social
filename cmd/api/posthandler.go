@@ -10,8 +10,8 @@ import (
 )
 
 type PostPayload struct {
-	Title   string   `josn:"title"`
-	Content string   `json:"content"`
+	Title   string   `josn:"title"  validate:"required,max=50"`
+	Content string   `json:"content"  validate:"required,max=1000"`
 	Tags    []string `json:"tags"`
 }
 
@@ -19,7 +19,12 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 	var payload PostPayload
 
 	if err := readJson(w, r, &payload); err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		app.badRequest(w, r, err)
+		return
+	}
+
+	if err := validate.Struct(payload); err != nil {
+		app.badRequest(w, r, err)
 		return
 	}
 
@@ -33,12 +38,12 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 
 	ctx := r.Context()
 	if err := app.store.Posts.Create(ctx, post); err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		app.internalServerError(w, r, err)
 		return
 	}
 
 	if err := writeJSON(w, http.StatusCreated, post); err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		app.internalServerError(w, r, err)
 		return
 	}
 }
@@ -49,7 +54,7 @@ func (app *application) getPostHandler(w http.ResponseWriter, r *http.Request) {
 	idParam := chi.URLParam(r, "post_id")
 	id, err := strconv.ParseInt(idParam, 10, 64)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		app.internalServerError(w, r, err)
 		return
 	}
 
@@ -57,15 +62,15 @@ func (app *application) getPostHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
-			writeJSON(w, http.StatusNotFound, err.Error())
+			app.notFound(w, r, err)
 		default:
-			writeJSON(w, http.StatusInternalServerError, err.Error())
+			app.internalServerError(w, r, err)
 		}
 		return
 	}
 
 	if err := writeJSON(w, http.StatusOK, post); err != nil {
-		writeJSON(w, http.StatusInternalServerError, err.Error())
+		app.internalServerError(w, r, err)
 		return
 	}
 
