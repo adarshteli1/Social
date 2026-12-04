@@ -8,17 +8,17 @@ import (
 func (app *application) internalServerError(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("Internal server error:%s path: %s err:%s", r.Method, r.URL.Path, err)
 
-	writeJSON(w, http.StatusInternalServerError, "Internal Server error")
+	writeJSONError(w, http.StatusInternalServerError, "Internal Server error")
 }
 
 func (app *application) badRequest(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("IStatus bad req error:%s path: %s err:%s", r.Method, r.URL.Path, err)
 
-	writeJSON(w, http.StatusBadRequest, "Bad Request")
+	writeJSONError(w, http.StatusBadRequest, "Bad Request")
 }
 
 func (app *application) notFound(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("Not Found error:%s path: %s err:%s", r.Method, r.URL.Path, err)
 
-	writeJSON(w, http.StatusNotFound, "Not Found")
+	writeJSONError(w, http.StatusNotFound, "Not Found")
 }
