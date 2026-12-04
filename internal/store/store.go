@@ -13,11 +13,15 @@ type Storage struct {
 	Users interface {
 		Create(context.Context, *User) error
 	}
+	Comments interface {
+		GetPostById(context.Context, int64) ([]Comments, error)
+	}
 }
 
 func NewPostgresStorage(db *sql.DB) Storage {
 	return Storage{
-		Posts: &PostStore{db},
-		Users: &UserStorage{db},
+		Posts:    &PostStore{db},
+		Users:    &UserStorage{db},
+		Comments: &CommentStore{db},
 	}
 }
