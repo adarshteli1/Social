@@ -18,6 +18,7 @@ type Post struct {
 	Title     string     `json:"title"`
 	UserId    int64      `json:"user_id"`
 	Tags      []string   `json:"tags"`
+	Version   int        `json:"version"`
 	CreatedAt string     `json:"created_at"`
 	UpdatedAt string     `json:"updated_at"`
 	Comments  []Comments `json:"comments"`
@@ -30,7 +31,7 @@ type PostStore struct {
 func (s *PostStore) Create(ctx context.Context, post *Post) error {
 	query := `	
 		INSERT INTO posts(content,title,user_id,tags)
-		VALUES($1,$2,$3,$4) RETURNING post_id,created_at,updated_at
+		VALUES($1,$2,$3,$4) RETURNING post_id,created_at,updated_at,version
 	`
 	err := s.db.QueryRowContext(
 		ctx,
@@ -43,6 +44,7 @@ func (s *PostStore) Create(ctx context.Context, post *Post) error {
 		&post.PostID,
 		&post.CreatedAt,
 		&post.UpdatedAt,
+		&post.Version,
 	)
 	if err != nil {
 		return err
@@ -54,7 +56,7 @@ func (s *PostStore) Create(ctx context.Context, post *Post) error {
 func (s *PostStore) GetPostById(ctx context.Context, postID int64) (*Post, error) {
 	var post Post
 	query := `
-		SELECT post_id,content,title,user_id,tags,created_at,updated_at
+		SELECT post_id,content,title,user_id,tags,version,created_at,updated_at
 		FROM posts  
 		WHERE post_id=$1
 	`
@@ -69,6 +71,7 @@ func (s *PostStore) GetPostById(ctx context.Context, postID int64) (*Post, error
 		&post.Title,
 		&post.UserId,
 		pq.Array(&post.Tags),
+		&post.Version,
 		&post.CreatedAt,
 		&post.UpdatedAt,
 	)
@@ -106,12 +109,24 @@ func (s *PostStore) Delete(ctx context.Context, postID int64) error {
 func (s *PostStore) Update(ctx context.Context, post *Post) error {
 	query := `
 		UPDATE posts
-		SET title=$1 ,content=$2
-		where post_id=$3
+		SET title=$1 ,content=$2,version=version+1,updated_at=NOW()
+		where post_id=$3 AND version=$4
+		RETURNING version
 	`
-	_, err := s.db.ExecContext(ctx, query, post.Title, post.Content, post.PostID)
+	err := s.db.QueryRowContext(ctx,
+		query,
+		post.Title,
+		post.Content,
+		post.PostID,
+		post.Version,
+	).Scan(&post.Version)
 	if err != nil {
-		return err
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return ErrNotFound
+		default:
+			return err
+		}
 	}
 	return nil
 }
