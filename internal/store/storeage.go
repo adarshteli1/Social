@@ -3,6 +3,13 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"time"
+)
+
+var (
+	ErrNotFound          = errors.New("resouce not found")
+	QueryTimeOutDuration = time.Second * 5
 )
 
 type Storage struct {

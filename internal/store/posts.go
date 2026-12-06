@@ -8,10 +8,6 @@ import (
 	"github.com/lib/pq"
 )
 
-var (
-	ErrNotFound = errors.New("resouce not found")
-)
-
 type Post struct {
 	PostID    int64      `json:"post_id"`
 	Content   string     `json:"content"`
@@ -33,6 +29,9 @@ func (s *PostStore) Create(ctx context.Context, post *Post) error {
 		INSERT INTO posts(content,title,user_id,tags)
 		VALUES($1,$2,$3,$4) RETURNING post_id,created_at,updated_at,version
 	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
 	err := s.db.QueryRowContext(
 		ctx,
 		query,
@@ -60,6 +59,9 @@ func (s *PostStore) GetPostById(ctx context.Context, postID int64) (*Post, error
 		FROM posts  
 		WHERE post_id=$1
 	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
 
 	err := s.db.QueryRowContext(
 		ctx,
@@ -92,6 +94,9 @@ func (s *PostStore) Delete(ctx context.Context, postID int64) error {
 	query := `
 		DELETE FROM posts WHERE post_id=$1
 	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
 	res, err := s.db.ExecContext(ctx, query, postID)
 	if err != nil {
 		return err
@@ -113,6 +118,9 @@ func (s *PostStore) Update(ctx context.Context, post *Post) error {
 		where post_id=$3 AND version=$4
 		RETURNING version
 	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
 	err := s.db.QueryRowContext(ctx,
 		query,
 		post.Title,
