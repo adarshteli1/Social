@@ -13,14 +13,14 @@ var (
 )
 
 type Post struct {
-	PostID    int64    `json:"post_id"`
-	Content   string   `json:"content"`
-	Title     string   `json:"title"`
-	UserId    int64    `json:"user_id"`
-	Tags      []string `json:"tags"`
-	CreatedAt string   `json:"created_at"`
-	UpdatedAt string   `json:"updated_at"`
-	Comments []Comments `json:"comments"`
+	PostID    int64      `json:"post_id"`
+	Content   string     `json:"content"`
+	Title     string     `json:"title"`
+	UserId    int64      `json:"user_id"`
+	Tags      []string   `json:"tags"`
+	CreatedAt string     `json:"created_at"`
+	UpdatedAt string     `json:"updated_at"`
+	Comments  []Comments `json:"comments"`
 }
 
 type PostStore struct {
@@ -83,4 +83,22 @@ func (s *PostStore) GetPostById(ctx context.Context, postID int64) (*Post, error
 	}
 
 	return &post, nil
+}
+
+func (s *PostStore) Delete(ctx context.Context, postID int64) error {
+	query := `
+		DELETE FROM posts WHERE post_id=$1
+	`
+	res, err := s.db.ExecContext(ctx, query, postID)
+	if err != nil {
+		return err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
