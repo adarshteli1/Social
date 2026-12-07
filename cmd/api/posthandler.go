@@ -96,11 +96,11 @@ func (app *application) updatePostHandler(w http.ResponseWriter, r *http.Request
 
 	var payload UpdatePayload
 	if err := readJson(w, r, &payload); err != nil {
-		app.internalServerError(w, r, err)
+		app.badRequest(w, r, err)
 		return
 	}
 	if err := validate.Struct(payload); err != nil {
-		app.internalServerError(w, r, err)
+		app.badRequest(w, r, err)
 		return
 	}
 

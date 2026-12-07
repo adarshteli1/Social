@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 )
 
 type User struct {
@@ -22,6 +23,8 @@ func (s *UserStorage) Create(ctx context.Context, user *User) error {
 		INSERT INTO users(username,password,email)
 		VALUES($1,$2,$3) RETURNING id,created_at	
 	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
 	err := s.db.QueryRowContext(
 		ctx,
 		query,
@@ -36,4 +39,37 @@ func (s *UserStorage) Create(ctx context.Context, user *User) error {
 		return err
 	}
 	return nil
+}
+
+func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, error) {
+
+	var user User
+
+	query := `
+		SELECT id,username,email,created_at
+		FROM users
+		where id=$1
+	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
+	err := s.db.QueryRowContext(
+		ctx,
+		query,
+		userId,
+	).Scan(
+		&user.UserID,
+		&user.Username,
+		&user.Email,
+		&user.CreatedAt,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, ErrNotFound
+		default:
+			return nil, err
+		}
+	}
+	return &user, nil
 }
