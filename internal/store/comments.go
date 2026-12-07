@@ -46,3 +46,30 @@ func (s *CommentStore) GetPostById(ctx context.Context, postId int64) ([]Comment
 	return comments, nil
 
 }
+
+func (s *CommentStore) Create(ctx context.Context, comment *Comments) error {
+	query := `
+		INSERT INTO comments (post_id, user_id, content)
+		VALUES ($1, $2, $3)
+		RETURNING comment_id, created_at
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
+	err := s.db.QueryRowContext(
+		ctx,
+		query,
+		comment.PostId,
+		comment.UserId,
+		comment.Content,
+	).Scan(
+		&comment.CommentId,
+		&comment.CreatedAt,
+	)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}

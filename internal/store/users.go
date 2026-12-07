@@ -6,7 +6,7 @@ import (
 )
 
 type User struct {
-	UserID    string `json:"user_id"`
+	UserID    int64  `json:"user_id"`
 	Username  string `json:"username"`
 	Password  string `json:"-"`
 	Email     string `json:"email"`
@@ -19,8 +19,8 @@ type UserStorage struct {
 
 func (s *UserStorage) Create(ctx context.Context, user *User) error {
 	query := `	
-		INSERT INTO posts(username,password,email)
-		VALUES($1,$2,$3) RETURNING user_id,created_at	
+		INSERT INTO users(username,password,email)
+		VALUES($1,$2,$3) RETURNING id,created_at	
 	`
 	err := s.db.QueryRowContext(
 		ctx,

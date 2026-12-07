@@ -1,4 +1,5 @@
 include .env
+export
 
 MIGRATIONS_PATH:=./cmd/migrate/migrations
 
@@ -14,5 +15,10 @@ migrate-up:
 migrate-down:
 	@migrate -path=$(MIGRATIONS_PATH) -database=$(DB_MIGRATOR_ADDR) down $(filter-out $@,$(MAKECMDGOALS))
 
+.PHONY:seed
+seed:
+	@go run cmd/migrate/seed/main.go
+
+
 %:
-	@:
+	@:	

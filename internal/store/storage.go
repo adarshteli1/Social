@@ -24,6 +24,7 @@ type Storage struct {
 	}
 	Comments interface {
 		GetPostById(context.Context, int64) ([]Comments, error)
+		Create(context.Context,*Comments)error
 	}
 }
 
