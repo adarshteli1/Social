@@ -18,10 +18,63 @@ type Post struct {
 	CreatedAt string     `json:"created_at"`
 	UpdatedAt string     `json:"updated_at"`
 	Comments  []Comments `json:"comments"`
+	User      User       `json:"user"`
 }
 
 type PostStore struct {
 	db *sql.DB
+}
+
+type PostWithMetadata struct {
+	Post         Post
+	CommentCount int `json:"comment_count"`
+}
+
+func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64) ([]PostWithMetadata, error) {
+	query := `
+				
+		SELECT 
+			p.post_id,p.content,p.title,p.user_id,p.tags,p.created_at,p.version,u.username,
+			COUNT(DISTINCT c.comment_id) as comments_count
+		from posts p
+		left join comments c ON c.post_id=p.post_id
+		left join users u on p.user_id=u.user_id
+		left join followers f on f.user_id=p.user_id and f.follower_id=$1
+		where f.follower_id=$1 or p.user_id=$1
+		group by p.post_id,u.username
+		order by p.created_at DESC
+		;
+	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+	rows, err := s.db.QueryContext(ctx, query, user_id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	// var feed []PostWithMetadata  if a user has no posts in their feed yet, the API returns null
+	feed:=[]PostWithMetadata{} //   if a user has no posts in their feed yet, the API returns [] 
+	for rows.Next() {
+		var post PostWithMetadata
+		err := rows.Scan(
+			&post.Post.PostID,
+			&post.Post.Content,
+			&post.Post.Title,
+			&post.Post.UserId,
+			pq.Array(&post.Post.Tags),
+			&post.Post.CreatedAt,
+			&post.Post.Version,
+			&post.Post.User.Username,
+			&post.CommentCount,
+		)
+		if err != nil {
+			return nil, err
+		}
+		feed = append(feed, post)
+	}
+	return feed, nil
+
 }
 
 func (s *PostStore) Create(ctx context.Context, post *Post) error {

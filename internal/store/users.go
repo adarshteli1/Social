@@ -18,6 +18,7 @@ type UserStorage struct {
 	db *sql.DB
 }
 
+
 func (s *UserStorage) Create(ctx context.Context, user *User) error {
 	query := `	
 		INSERT INTO users(username,password,email)
