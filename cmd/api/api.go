@@ -46,14 +46,17 @@ func (app *application) mount() http.Handler {
 			router.Route("/{post_id}", func(router chi.Router) {
 				router.Use(app.postContextMiddleware)
 				router.Get("/", app.getPostHandler)
-				router.Post("/comment", app.CommentHandler)
+				router.Post("/comment", app.commentHandler)
 				router.Delete("/", app.deletePostHandler)
 				router.Patch("/", app.updatePostHandler)
 			})
 		})
 		router.Route("/users", func(router chi.Router) {
 			router.Route("/{user_id}", func(router chi.Router) {
-				router.Get("/",app.getUserHandler)
+				router.Use(app.userMiddlerware)
+				router.Get("/", app.getUserHandler)
+				router.Put("/follow", app.followUserhandler)
+				router.Put("/unfollow", app.unFollowUserhandler)
 			})
 		})
 

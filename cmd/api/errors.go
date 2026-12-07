@@ -26,5 +26,5 @@ func (app *application) notFound(w http.ResponseWriter, r *http.Request, err err
 func (app *application) conflict(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("Status Confict :%s path:%s err:%s", r.Method, r.URL.Path, err)
 
-	writeJSON(w, http.StatusConflict, "Conflice")
+	writeJSON(w, http.StatusConflict, "Resource Already Exists")
 }

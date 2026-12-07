@@ -1,0 +1,1 @@
+DROP TaBLE IF EXISTS followers;

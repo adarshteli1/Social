@@ -10,7 +10,7 @@ type CreateCommentPayload struct {
 	Content string `json:"content" validate:"required,max=1000"`
 }
 
-func (app *application) CommentHandler(w http.ResponseWriter, r *http.Request) {
+func (app *application) commentHandler(w http.ResponseWriter, r *http.Request) {
 	var payload CreateCommentPayload
 
 	if err := readJson(w, r, &payload); err != nil {

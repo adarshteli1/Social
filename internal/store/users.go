@@ -21,7 +21,7 @@ type UserStorage struct {
 func (s *UserStorage) Create(ctx context.Context, user *User) error {
 	query := `	
 		INSERT INTO users(username,password,email)
-		VALUES($1,$2,$3) RETURNING id,created_at	
+		VALUES($1,$2,$3) RETURNING user_id,created_at	
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
@@ -46,9 +46,9 @@ func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, err
 	var user User
 
 	query := `
-		SELECT id,username,email,created_at
+		SELECT user_id,username,email,created_at
 		FROM users
-		where id=$1
+		where user_id=$1
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
