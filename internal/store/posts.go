@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 
 	"github.com/lib/pq"
 )
@@ -32,22 +31,27 @@ type PostWithMetadata struct {
 }
 
 func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64, fq PaginatedFeedQuery) ([]PostWithMetadata, error) {
-	query := fmt.Sprintf(`
+	query := `
 		SELECT 
 			p.post_id,p.content,p.title,p.user_id,p.tags,p.created_at,p.version,u.username,
 			COUNT(DISTINCT c.comment_id) as comments_count
 		from posts p
 		left join comments c ON c.post_id=p.post_id
 		left join users u on p.user_id=u.user_id
-		left join followers f on f.user_id=p.user_id and f.follower_id=$1
-		where f.follower_id=$1 or p.user_id=$1
+		LEFT JOIN followers f ON f.user_id = p.user_id AND f.follower_id = $1
+		WHERE
+			(f.follower_id = $1 OR p.user_id = $1)
+			AND (p.title ILIKE '%' || $4 || '%' OR p.content ILIKE '%' || $4 || '%')
+			AND ($5::varchar[] IS NULL OR cardinality($5::varchar[]) = 0 OR p.tags @> $5)
+			AND ($6 = '' OR p.created_at >= $6::timestamp)
+			AND ($7 = '' OR p.created_at <= $7::timestamp)
 		group by p.post_id,u.username
-		order by p.created_at %s
+		order by p.created_at ` + fq.Sort + `
 		limit $2 offset $3;
-	`, fq.Sort)
+	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
-	rows, err := s.db.QueryContext(ctx, query, user_id, fq.Limit, fq.Offset)
+	rows, err := s.db.QueryContext(ctx, query, user_id, fq.Limit, fq.Offset, fq.Search, pq.Array(fq.Tags), fq.Since, fq.Until)
 	if err != nil {
 		return nil, err
 	}
