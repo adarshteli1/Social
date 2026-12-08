@@ -10,6 +10,21 @@ type CreateCommentPayload struct {
 	Content string `json:"content" validate:"required,max=1000"`
 }
 
+// CreateComment godoc
+//
+//	@Summary		Creates a comment on a post
+//	@Description	Adds a comment to a post by post ID
+//	@Tags			posts
+//	@Accept			json
+//	@Produce		json
+//	@Param			post_id	path		int						true	"Post ID"
+//	@Param			payload	body		CreateCommentPayload	true	"Comment payload"
+//	@Success		201		{object}	store.Comments
+//	@Failure		400		{object}	error
+//	@Failure		404		{object}	error
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/posts/{post_id}/comment [post]
 func (app *application) commentHandler(w http.ResponseWriter, r *http.Request) {
 	var payload CreateCommentPayload
 

@@ -14,6 +14,20 @@ type userkey string
 
 const userCtx userkey = "user"
 
+// GetUser godoc
+//
+//	@Summary		Fetch a user Profile
+//	@Description	Fetchs a user Profile
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			user_id	path		int	true	"User ID"
+//	@Success		200		{object}	store.User
+//	@Failure		400		{object}	error
+//	@Failure		404		{object}	error
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/{user_id} [get]
 func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getUserFromCtx(r)
 	if err := jsonResponse(w, http.StatusOK, user); err != nil {
@@ -26,6 +40,22 @@ type FollowerUser struct {
 	UserId int64 `json:"user_id" validate:"required"`
 }
 
+// FollowUser godoc
+//
+//	@Summary		Follows a user
+//	@Description	Follows a user by ID
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			user_id	path		int				true	"User ID"
+//	@Param			payload	body		FollowerUser	true	"User ID to follow"
+//	@Success		204		{string}	string			"User followed"
+//	@Failure		400		{object}	error			"User payload missing"
+//	@Failure		404		{object}	error			"User not found"
+//	@Failure		409		{object}	error			"Already following user"
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/{user_id}/follow [put]
 func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request) {
 	FollowerId := getUserFromCtx(r)
 
@@ -46,7 +76,7 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 			app.internalServerError(w, r, err)
 			return
 		}
-		
+
 	}
 	if err := jsonResponse(w, http.StatusNoContent, nil); err != nil {
 		app.internalServerError(w, r, err)
@@ -54,6 +84,21 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// UnfollowUser godoc
+//
+//	@Summary		Unfollows a user
+//	@Description	Unfollows a user by ID
+//	@Tags			users
+//	@Accept			json
+//	@Produce		json
+//	@Param			user_id	path		int				true	"User ID"
+//	@Param			payload	body		FollowerUser	true	"User ID to unfollow"
+//	@Success		204		{string}	string			"User unfollowed"
+//	@Failure		400		{object}	error			"User payload missing"
+//	@Failure		404		{object}	error			"User not found"
+//	@Failure		500		{object}	error
+//	@Security		ApiKeyAuth
+//	@Router			/users/{user_id}/unfollow [put]
 func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Request) {
 	UnFollowerId := getUserFromCtx(r)
 
