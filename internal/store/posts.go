@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"github.com/lib/pq"
 )
@@ -30,9 +31,8 @@ type PostWithMetadata struct {
 	CommentCount int `json:"comment_count"`
 }
 
-func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64) ([]PostWithMetadata, error) {
-	query := `
-				
+func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64, fq PaginatedFeedQuery) ([]PostWithMetadata, error) {
+	query := fmt.Sprintf(`
 		SELECT 
 			p.post_id,p.content,p.title,p.user_id,p.tags,p.created_at,p.version,u.username,
 			COUNT(DISTINCT c.comment_id) as comments_count
@@ -42,19 +42,19 @@ func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64) ([]PostWithM
 		left join followers f on f.user_id=p.user_id and f.follower_id=$1
 		where f.follower_id=$1 or p.user_id=$1
 		group by p.post_id,u.username
-		order by p.created_at DESC
-		;
-	`
+		order by p.created_at %s
+		limit $2 offset $3;
+	`, fq.Sort)
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
-	rows, err := s.db.QueryContext(ctx, query, user_id)
+	rows, err := s.db.QueryContext(ctx, query, user_id, fq.Limit, fq.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
 	// var feed []PostWithMetadata  if a user has no posts in their feed yet, the API returns null
-	feed:=[]PostWithMetadata{} //   if a user has no posts in their feed yet, the API returns [] 
+	feed := []PostWithMetadata{} //   if a user has no posts in their feed yet, the API returns []
 	for rows.Next() {
 		var post PostWithMetadata
 		err := rows.Scan(
@@ -72,6 +72,9 @@ func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64) ([]PostWithM
 			return nil, err
 		}
 		feed = append(feed, post)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return feed, nil
 
