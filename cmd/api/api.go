@@ -2,6 +2,7 @@ package main
 
 import (
 	"Social/docs"
+	"Social/internal/mailer"
 	"Social/internal/store"
 	"fmt"
 	"log"
@@ -18,17 +19,24 @@ type application struct {
 	config config
 	store  store.Storage
 	logger *zap.SugaredLogger
+	mailer mailer.Client
 }
 
 type config struct {
-	addr   string
-	db     dbConfig
-	env    string
-	apiURL string
-	mail   mailConfig
+	addr        string
+	db          dbConfig
+	env         string
+	apiURL      string
+	mail        mailConfig
+	frontendURL string
 }
 type mailConfig struct {
-	exp time.Duration
+	sendGrid  sendGridConfig
+	fromEmail string
+	exp       time.Duration
+}
+type sendGridConfig struct {
+	apiKey string
 }
 type dbConfig struct {
 	addr               string

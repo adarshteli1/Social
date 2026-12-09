@@ -1,9 +1,11 @@
 package main
 
 import (
+	"Social/internal/mailer"
 	"Social/internal/store"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -70,6 +72,24 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 	usertoken := &UserWithToken{
 		User:  user,
 		Token: plaintoken,
+	}
+
+	activationURL := fmt.Sprintf("%s/confrim/%s ", app.config.frontendURL, plaintoken)
+	// isProdEnv := app.config.env == "production"
+	vars := struct {
+		Username      string
+		ActivationURL string
+	}{
+		Username:      user.Username,
+		ActivationURL: activationURL,
+	}
+
+	err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, false)
+	if err != nil {
+		app.logger.Errorw("Error Sending Welcoming Email", "error", err)
+		if err := app.store.Users.Delete(ctx, user.UserID); err != nil {
+			app.logger.Errorw("Error Deleting the user")
+		}
 	}
 
 	if err := jsonResponse(w, http.StatusCreated, usertoken); err != nil {

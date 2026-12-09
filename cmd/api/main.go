@@ -3,6 +3,7 @@ package main
 import (
 	"Social/internal/db"
 	"Social/internal/env"
+	"Social/internal/mailer"
 	"Social/internal/store"
 	"time"
 
@@ -31,8 +32,9 @@ const version = "1.0"
 func main() {
 
 	cfg := config{
-		addr:   env.GetString("ADDR", ":8080"),
-		apiURL: env.GetString("EXTERNAL_URL", "localhost:4040"),
+		addr:        env.GetString("ADDR", ":8080"),
+		apiURL:      env.GetString("EXTERNAL_URL", "localhost:4040"),
+		frontendURL: env.GetString("FRONT_END_URL", "http://localhost:4000"),
 		db: dbConfig{
 			addr:               env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmode=disable"),
 			maxOpenConnections: env.GetInt("DB_MAX_OPEN_CONNECTIONS", 30),
@@ -41,7 +43,11 @@ func main() {
 		},
 		env: env.GetString("ENV", "devlopment"),
 		mail: mailConfig{
-			exp: time.Hour * 24, //1 Day To accept the Invite
+			exp:       time.Hour * 24, //1 Day To accept the Invite
+			fromEmail: env.GetString("FROM_EMAIL", "onboarding@resend.dev"),
+			sendGrid: sendGridConfig{
+				apiKey: env.GetString("SENDGRID_API_KEY", ""),
+			},
 		},
 	}
 
@@ -65,10 +71,13 @@ func main() {
 
 	store := store.NewPostgresStorage(db)
 
+	mailer := mailer.NewResend(cfg.mail.sendGrid.apiKey, cfg.mail.fromEmail)
+
 	app := &application{
 		config: cfg,
 		store:  store,
 		logger: logger,
+		mailer: mailer,
 	}
 
 	mux := app.mount()
