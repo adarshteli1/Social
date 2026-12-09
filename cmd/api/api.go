@@ -62,6 +62,11 @@ func (app *application) mount() http.Handler {
 				router.Patch("/", app.updatePostHandler)
 			})
 		})
+		//Public Routes
+		router.Route("/authentication", func(router chi.Router) {
+			router.Post("/user", app.registerUserHandler)
+		})
+
 		router.Route("/users", func(router chi.Router) {
 			router.Group(func(router chi.Router) {
 				router.Get("/feed", app.getUserFeedHandler)
@@ -71,11 +76,6 @@ func (app *application) mount() http.Handler {
 				router.Get("/", app.getUserHandler)
 				router.Put("/follow", app.followUserhandler)
 				router.Put("/unfollow", app.unFollowUserhandler)
-			})
-
-			//Public Routes
-			router.Route("/authentication", func(router chi.Router) {
-				router.Post("/user", app.registerUserHandler)
 			})
 
 		})
