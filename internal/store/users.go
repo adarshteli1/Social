@@ -4,21 +4,27 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
+)
+
+var (
+	ErrDuplicateEmail    = errors.New("Email already exits")
+	ErrDuplicateUsername = errors.New("Username already exists")
 )
 
 type User struct {
-	UserID    int64  `json:"user_id"`
-	Username  string `json:"username"`
-	Password  string `json:"-"`
-	Email     string `json:"email"`
-	CreatedAt string `json:"created_at"`
+	UserID    int64    `json:"user_id"`
+	Username  string   `json:"username"`
+	Password  password `json:"-"`
+	Email     string   `json:"email"`
+	CreatedAt string   `json:"created_at"`
 }
 
 type UserStorage struct {
 	db *sql.DB
 }
 
-func (s *UserStorage) Create(ctx context.Context, user *User) error {
+func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error {
 	query := `	
 		INSERT INTO users(username,password,email)
 		VALUES($1,$2,$3) RETURNING user_id,created_at	
@@ -36,7 +42,12 @@ func (s *UserStorage) Create(ctx context.Context, user *User) error {
 		&user.CreatedAt,
 	)
 	if err != nil {
-		return err
+		switch {
+		case err.Error() == `pq:duplicate key value violates unique constraints "users_email_key"`:
+			return ErrDuplicateEmail
+		case err.Error() == `pq:duplicate key value violates unique constraints "users_username_key"`:
+			return ErrDuplicateUsername
+		}
 	}
 	return nil
 }
@@ -72,4 +83,28 @@ func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, err
 		}
 	}
 	return &user, nil
+}
+
+func (s *UserStorage) CreateAndInvite(ctx context.Context, user *User, token string, invitationeExpiry time.Duration) error {
+	return withTx(s.db, ctx, func(tx *sql.Tx) error {
+		if err := s.Create(ctx, tx, user); err != nil {
+			return err
+		}
+		if err := s.createUserInvitation(ctx, tx, invitationeExpiry, user.UserID); err != nil {
+			return err
+		}
+		return nil
+	})
+}
+
+func (s *UserStorage) createUserInvitation(ctx context.Context, tx *sql.Tx, expiry time.Duration, userId int64) error {
+	query := `INSERT INTO user_invitations (token,user_id,expiry)	VALUES($1,$2,$3)`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
+	_, err := tx.ExecContext(ctx, query, userId, time.Now().Add(expiry))
+	if err != nil {
+		return err
+	}
+	return nil
 }

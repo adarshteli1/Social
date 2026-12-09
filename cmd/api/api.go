@@ -11,11 +11,13 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
+	"go.uber.org/zap"
 )
 
 type application struct {
 	config config
 	store  store.Storage
+	logger *zap.SugaredLogger
 }
 
 type config struct {
@@ -23,8 +25,11 @@ type config struct {
 	db     dbConfig
 	env    string
 	apiURL string
+	mail   mailConfig
 }
-
+type mailConfig struct {
+	exp time.Duration
+}
 type dbConfig struct {
 	addr               string
 	maxOpenConnections int
@@ -66,6 +71,11 @@ func (app *application) mount() http.Handler {
 				router.Get("/", app.getUserHandler)
 				router.Put("/follow", app.followUserhandler)
 				router.Put("/unfollow", app.unFollowUserhandler)
+			})
+
+			//Public Routes
+			router.Route("/authentication", func(router chi.Router) {
+				router.Post("/user", app.registerUserHandler)
 			})
 
 		})

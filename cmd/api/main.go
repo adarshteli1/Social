@@ -4,9 +4,9 @@ import (
 	"Social/internal/db"
 	"Social/internal/env"
 	"Social/internal/store"
-	"log"
+	"time"
 
-	"github.com/joho/godotenv"
+	"go.uber.org/zap"
 )
 
 const version = "1.0"
@@ -30,10 +30,6 @@ const version = "1.0"
 // @description
 func main() {
 
-	if err := godotenv.Load(); err != nil {
-		log.Println("no .env file found, using defaults/system env")
-	}
-
 	cfg := config{
 		addr:   env.GetString("ADDR", ":8080"),
 		apiURL: env.GetString("EXTERNAL_URL", "localhost:4040"),
@@ -44,8 +40,16 @@ func main() {
 			maxIdleTime:        env.GetString("DB_IDLE_TIME", "15m"),
 		},
 		env: env.GetString("ENV", "devlopment"),
+		mail: mailConfig{
+			exp: time.Hour * 24,//1 Day To accept the Invite
+		},
 	}
 
+	//logger
+	logger := zap.Must(zap.NewProduction()).Sugar()
+	defer logger.Sync()
+
+	//databae
 	db, err := db.New(
 		cfg.db.addr,
 		cfg.db.maxOpenConnections,
@@ -54,19 +58,20 @@ func main() {
 	)
 
 	if err != nil {
-		log.Panic(err)
+		logger.Panic(err)
 	}
 	defer db.Close()
-	log.Println("databse Pool established")
+	logger.Info("databse Pool established")
 
 	store := store.NewPostgresStorage(db)
 
 	app := &application{
 		config: cfg,
 		store:  store,
+		logger: logger,
 	}
 
 	mux := app.mount()
 
-	log.Fatal(app.run(mux))
+	logger.Fatal(app.run(mux))
 }
