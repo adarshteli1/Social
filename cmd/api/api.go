@@ -68,6 +68,7 @@ func (app *application) mount() http.Handler {
 		})
 
 		router.Route("/users", func(router chi.Router) {
+			router.Put("/activate/{token}", app.activateUserhandler)
 			router.Group(func(router chi.Router) {
 				router.Get("/feed", app.getUserFeedHandler)
 			})

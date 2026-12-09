@@ -41,7 +41,7 @@ func main() {
 		},
 		env: env.GetString("ENV", "devlopment"),
 		mail: mailConfig{
-			exp: time.Hour * 24,//1 Day To accept the Invite
+			exp: time.Hour * 24, //1 Day To accept the Invite
 		},
 	}
 

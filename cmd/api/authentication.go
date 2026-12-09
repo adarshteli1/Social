@@ -10,11 +10,27 @@ import (
 )
 
 type RegisterUserPayload struct {
-	Username string `json:"username" valiadte:"required,email,max=255"`
-	Password string `json:"-"  valiadte:"required,min=3,max=72"`
-	Email    string `json:"email" valiadte:"required,max=100"`
+	Username string `json:"username" valiadte:"required,max=255"`
+	Password string `json:"password"  valiadte:"required,min=3,max=72"`
+	Email    string `json:"email" valiadte:"required,email,max=255"`
+}
+type UserWithToken struct {
+	*store.User
+	Token string
 }
 
+// RegisterUser godoc
+//
+//	@Summary		Registers a user
+//	@Description	Registers a new user and sends an activation invitation
+//	@Tags			authentication
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		RegisterUserPayload	true	"User credentials"
+//	@Success		201		{object}	store.User			"User registered"
+//	@Failure		400		{object}	error
+//	@Failure		500		{object}	error
+//	@Router			/authentication/user [post]
 func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Request) {
 	var payload RegisterUserPayload
 
@@ -51,8 +67,12 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		}
 		return
 	}
+	usertoken := &UserWithToken{
+		User:  user,
+		Token: plaintoken,
+	}
 
-	if err := jsonResponse(w, http.StatusCreated, user); err != nil {
+	if err := jsonResponse(w, http.StatusCreated, usertoken); err != nil {
 		app.internalServerError(w, r, err)
 		return
 	}

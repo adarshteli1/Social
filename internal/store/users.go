@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"time"
 )
@@ -18,6 +20,7 @@ type User struct {
 	Password  password `json:"-"`
 	Email     string   `json:"email"`
 	CreatedAt string   `json:"created_at"`
+	IsActive  bool     `json:"is_active"`
 }
 
 type UserStorage struct {
@@ -31,11 +34,11 @@ func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error 
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
-	err := s.db.QueryRowContext(
+	err := tx.QueryRowContext(
 		ctx,
 		query,
 		user.Username,
-		user.Password,
+		user.Password.hash,
 		user.Email,
 	).Scan(
 		&user.UserID,
@@ -43,9 +46,9 @@ func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error 
 	)
 	if err != nil {
 		switch {
-		case err.Error() == `pq:duplicate key value violates unique constraints "users_email_key"`:
+		case err.Error() == `pq: duplicate key value violates unique constraints "users_email_key"`:
 			return ErrDuplicateEmail
-		case err.Error() == `pq:duplicate key value violates unique constraints "users_username_key"`:
+		case err.Error() == `pq: duplicate key value violates unique constraints "users_username_key"`:
 			return ErrDuplicateUsername
 		}
 	}
@@ -90,19 +93,107 @@ func (s *UserStorage) CreateAndInvite(ctx context.Context, user *User, token str
 		if err := s.Create(ctx, tx, user); err != nil {
 			return err
 		}
-		if err := s.createUserInvitation(ctx, tx, invitationeExpiry, user.UserID); err != nil {
+		if err := s.createUserInvitation(ctx, tx, token, invitationeExpiry, user.UserID); err != nil {
 			return err
 		}
 		return nil
 	})
 }
 
-func (s *UserStorage) createUserInvitation(ctx context.Context, tx *sql.Tx, expiry time.Duration, userId int64) error {
+func (s *UserStorage) createUserInvitation(ctx context.Context, tx *sql.Tx, token string, expiry time.Duration, userId int64) error {
 	query := `INSERT INTO user_invitations (token,user_id,expiry)	VALUES($1,$2,$3)`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
 
-	_, err := tx.ExecContext(ctx, query, userId, time.Now().Add(expiry))
+	_, err := tx.ExecContext(ctx, query, token, userId, time.Now().Add(expiry))
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *UserStorage) Activate(ctx context.Context, token string) error {
+	return withTx(s.db, ctx, func(tx *sql.Tx) error {
+		user, err := s.getUserFromInvitaion(ctx, tx, token)
+		if err != nil {
+			return err
+		}
+
+		user.IsActive = true
+		if err := s.update(ctx, tx, user); err != nil {
+			return err
+		}
+		if err := s.deleteUserInvitation(ctx, tx, user.UserID); err != nil {
+			return err
+		}
+		return nil
+	})
+}
+
+func (s *UserStorage) getUserFromInvitaion(ctx context.Context, tx *sql.Tx, token string) (*User, error) {
+	query := `
+		SELECT u.user_id,u.username,u.email,u.created_at,u.is_active
+		from users u
+		LEFT JOIN user_invitations ui ON u.user_id=ui.user_id
+		where ui.token=$1 and ui.expiry>$2
+	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+	hash := sha256.Sum256([]byte(token))
+	hashtoken := hex.EncodeToString(hash[:])
+	user := &User{}
+	err := tx.QueryRowContext(
+		ctx,
+		query,
+		hashtoken,
+		time.Now(),
+	).Scan(
+		&user.UserID,
+		&user.Username,
+		&user.Email,
+		&user.CreatedAt,
+		&user.IsActive,
+	)
+	if err != nil {
+		switch err {
+		case sql.ErrNoRows:
+			return nil, ErrNotFound
+		default:
+			return nil, err
+		}
+	}
+	return user, nil
+}
+
+func (s *UserStorage) update(ctx context.Context, tx *sql.Tx, user *User) error {
+	query := `
+		UPDATE users 
+		SET username=$1,email=$2,is_active=$3
+		where user_id=$4
+	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
+	_, err := tx.ExecContext(
+		ctx,
+		query,
+		user.Username,
+		user.Email,
+		user.IsActive,
+		user.UserID,
+	)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *UserStorage) deleteUserInvitation(ctx context.Context, tx *sql.Tx, userId int64) error {
+	query := `DELETE FROM user_invitations where user_id=$1 `
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
+	_, err := tx.ExecContext(ctx, query, userId)
 	if err != nil {
 		return err
 	}
