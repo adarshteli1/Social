@@ -43,12 +43,12 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 	var payload PostPayload
 
 	if err := readJson(w, r, &payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 
 	if err := validate.Struct(payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 
@@ -62,12 +62,12 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 
 	ctx := r.Context()
 	if err := app.store.Posts.Create(ctx, post); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 
 	if err := jsonResponse(w, http.StatusCreated, post); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 }
@@ -91,13 +91,13 @@ func (app *application) getPostHandler(w http.ResponseWriter, r *http.Request) {
 
 	comments, err := app.store.Comments.GetPostById(r.Context(), post.PostID)
 	if err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 	post.Comments = comments
 
 	if err := jsonResponse(w, http.StatusOK, post); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 
@@ -122,9 +122,9 @@ func (app *application) deletePostHandler(w http.ResponseWriter, r *http.Request
 	if err := app.store.Posts.Delete(r.Context(), post.PostID); err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
-			app.notFound(w, r, err)
+			app.notFoundErr(w, r, err)
 		default:
-			app.internalServerError(w, r, err)
+			app.internalServerErrorErr(w, r, err)
 		}
 		return
 	}
@@ -152,11 +152,11 @@ func (app *application) updatePostHandler(w http.ResponseWriter, r *http.Request
 
 	var payload UpdatePayload
 	if err := readJson(w, r, &payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 	if err := validate.Struct(payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 
@@ -168,12 +168,12 @@ func (app *application) updatePostHandler(w http.ResponseWriter, r *http.Request
 		post.Content = *payload.Content
 	}
 	if err := app.store.Posts.Update(r.Context(), post); err != nil {
-		app.conflict(w, r, err)
+		app.conflictErr(w, r, err)
 		return
 	}
 
 	if err := jsonResponse(w, http.StatusOK, post); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 	}
 }
 
@@ -184,7 +184,7 @@ func (app *application) postContextMiddleware(next http.Handler) http.Handler {
 		idParam := chi.URLParam(r, "post_id")
 		id, err := strconv.ParseInt(idParam, 10, 64)
 		if err != nil {
-			app.internalServerError(w, r, err)
+			app.internalServerErrorErr(w, r, err)
 			return
 		}
 
@@ -192,9 +192,9 @@ func (app *application) postContextMiddleware(next http.Handler) http.Handler {
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				app.notFound(w, r, err)
+				app.notFoundErr(w, r, err)
 			default:
-				app.internalServerError(w, r, err)
+				app.internalServerErrorErr(w, r, err)
 			}
 			return
 		}

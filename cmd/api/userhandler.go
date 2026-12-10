@@ -31,7 +31,7 @@ const userCtx userkey = "user"
 func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 	user := getUserFromCtx(r)
 	if err := jsonResponse(w, http.StatusOK, user); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 }
@@ -63,23 +63,23 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 	var payload FollowerUser
 
 	if err := readJson(w, r, &payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 	ctx := r.Context()
 	if err := app.store.Followers.Follow(ctx, payload.UserId, FollowerId.UserID); err != nil {
 		switch err {
 		case store.ErrConflictFollow:
-			app.conflict(w, r, err)
+			app.conflictErr(w, r, err)
 			return
 		default:
-			app.internalServerError(w, r, err)
+			app.internalServerErrorErr(w, r, err)
 			return
 		}
 
 	}
 	if err := jsonResponse(w, http.StatusNoContent, nil); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 }
@@ -106,17 +106,17 @@ func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Reque
 	var payload FollowerUser
 
 	if err := readJson(w, r, &payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 	ctx := r.Context()
 	if err := app.store.Followers.UnFollow(ctx, payload.UserId, UnFollowerId.UserID); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 
 	if err := jsonResponse(w, http.StatusNoContent, nil); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 }
@@ -138,14 +138,14 @@ func (app *application) activateUserhandler(w http.ResponseWriter, r *http.Reque
 	if err := app.store.Users.Activate(ctx, token); err != nil {
 		switch err {
 		case store.ErrNotFound:
-			app.notFound(w, r, err)
+			app.notFoundErr(w, r, err)
 		default:
-			app.internalServerError(w, r, err)
+			app.internalServerErrorErr(w, r, err)
 		}
 		return
 	}
 	if err := jsonResponse(w, http.StatusNoContent, ""); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 	}
 
 }
@@ -156,7 +156,7 @@ func (app *application) userMiddlerware(next http.Handler) http.Handler {
 		id := chi.URLParam(r, "user_id")
 		user_id, err := strconv.ParseInt(id, 10, 64)
 		if err != nil {
-			app.badRequest(w, r, err)
+			app.badRequestErr(w, r, err)
 			return
 		}
 
@@ -165,10 +165,10 @@ func (app *application) userMiddlerware(next http.Handler) http.Handler {
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrNotFound):
-				app.notFound(w, r, err)
+				app.notFoundErr(w, r, err)
 				return
 			default:
-				app.internalServerError(w, r, err)
+				app.internalServerErrorErr(w, r, err)
 				return
 			}
 		}

@@ -4,26 +4,38 @@ import (
 	"net/http"
 )
 
-func (app *application) internalServerError(w http.ResponseWriter, r *http.Request, err error) {
+func (app *application) internalServerErrorErr(w http.ResponseWriter, r *http.Request, err error) {
 	app.logger.Errorw("internal error", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 
 	writeJSONError(w, http.StatusInternalServerError, "the server encountered a problem")
 }
 
-func (app *application) badRequest(w http.ResponseWriter, r *http.Request, err error) {
+func (app *application) badRequestErr(w http.ResponseWriter, r *http.Request, err error) {
 	app.logger.Warnw("bad request", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 
 	writeJSONError(w, http.StatusBadRequest, err.Error())
 }
 
-func (app *application) notFound(w http.ResponseWriter, r *http.Request, err error) {
+func (app *application) notFoundErr(w http.ResponseWriter, r *http.Request, err error) {
 	app.logger.Warnw("not found error", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 
 	writeJSONError(w, http.StatusNotFound, "not found")
 }
 
-func (app *application) conflict(w http.ResponseWriter, r *http.Request, err error) {
+func (app *application) conflictErr(w http.ResponseWriter, r *http.Request, err error) {
 	app.logger.Warnf("conflict response", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 
 	writeJSONError(w, http.StatusConflict, err.Error())
+}
+
+func (app *application) unAuthorizederr(w http.ResponseWriter, r *http.Request, err error) {
+	app.logger.Errorw("unauthorized error", "method", r.Method, "path", r.URL.Path, "error", err.Error())
+
+	writeJSONError(w, http.StatusUnauthorized, "unauthorized")
+}
+
+func (app *application) unAuthorizedBasicError(w http.ResponseWriter, r *http.Request, err error) {
+	app.logger.Errorw("unauthorized error", "method", r.Method, "path", r.URL.Path, "error", err.Error())
+	w.Header().Set("WWW-Authenticate", `Basic realm="resticted",charset="UTF-8"`)
+	writeJSONError(w, http.StatusUnauthorized, "unauthorized")
 }

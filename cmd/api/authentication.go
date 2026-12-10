@@ -37,11 +37,11 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 	var payload RegisterUserPayload
 
 	if err := readJson(w, r, &payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 	if err := validate.Struct(&payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 
@@ -50,7 +50,7 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		Email:    payload.Email,
 	}
 	if err := user.Password.Set(payload.Password); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 	EmailActivationToken := uuid.New().String()
@@ -61,11 +61,11 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 	if err := app.store.Users.CreateAndInvite(ctx, user, hashtoken, app.config.mail.exp); err != nil {
 		switch err {
 		case store.ErrDuplicateEmail:
-			app.badRequest(w, r, err)
+			app.badRequestErr(w, r, err)
 		case store.ErrDuplicateUsername:
-			app.badRequest(w, r, err)
+			app.badRequestErr(w, r, err)
 		default:
-			app.internalServerError(w, r, err)
+			app.internalServerErrorErr(w, r, err)
 		}
 		return
 	}
@@ -92,12 +92,12 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		if err := app.store.Users.Delete(ctx, user.UserID); err != nil {
 			app.logger.Errorw("Error Deleting the user")
 		}
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 	app.logger.Infow("Email sent", "status code", status) // FOR MAILTRAP TESTING
 	if err := jsonResponse(w, http.StatusCreated, usertoken); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 }

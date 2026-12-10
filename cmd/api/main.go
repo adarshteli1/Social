@@ -42,6 +42,7 @@ func main() {
 			maxIdleTime:        env.GetString("DB_IDLE_TIME", "15m"),
 		},
 		env: env.GetString("ENV", "devlopment"),
+
 		mail: mailConfig{
 			exp:       time.Hour * 24, //1 Day To accept the Invite
 			fromEmail: env.GetString("FROM_EMAIL", "onboarding@resend.dev"),
@@ -51,6 +52,12 @@ func main() {
 			// ResendMailer: ResendMailerConfig{
 			// 	apiKey: env.GetString("RESEND_API_KEY", ""),
 			// },
+		},
+		auth: authConfig{
+			basic: basicConfig{
+				username: env.GetString("AUTH_USERNAME", "admin"),
+				password: env.GetString("AUTH_PASSWORD", "admin"),
+			},
 		},
 	}
 

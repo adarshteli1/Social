@@ -29,11 +29,11 @@ func (app *application) commentHandler(w http.ResponseWriter, r *http.Request) {
 	var payload CreateCommentPayload
 
 	if err := readJson(w, r, &payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 	if err := validate.Struct(&payload); err != nil {
-		app.badRequest(w, r, err)
+		app.badRequestErr(w, r, err)
 		return
 	}
 
@@ -46,12 +46,12 @@ func (app *application) commentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	if err := app.store.Comments.Create(ctx, comment); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 
 	if err := jsonResponse(w, http.StatusCreated, comment); err != nil {
-		app.internalServerError(w, r, err)
+		app.internalServerErrorErr(w, r, err)
 		return
 	}
 }

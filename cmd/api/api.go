@@ -30,6 +30,14 @@ type config struct {
 	apiURL      string
 	mail        mailConfig
 	frontendURL string
+	auth        authConfig
+}
+type authConfig struct {
+	basic basicConfig
+}
+type basicConfig struct {
+	username string
+	password string
 }
 type mailConfig struct {
 	mailtrap mailtrapConfig
@@ -70,9 +78,9 @@ func (app *application) mount() http.Handler {
 	router.Use(middleware.Timeout(60 * time.Second))
 
 	router.Route("/v1", func(router chi.Router) {
-		router.Get("/health", app.healthCheckHandler)
+		router.With(app.BasicAuthentication()).Get("/health", app.healthCheckHandler)
 		docsURL := fmt.Sprintf("http://%s/v1/swagger/doc.json", app.config.apiURL)
-		router.Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
+		router.With(app.BasicAuthentication()).Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
 
 		router.Route("/posts", func(router chi.Router) {
 			router.Post("/", app.createPostHandler)
