@@ -34,7 +34,7 @@ func main() {
 	cfg := config{
 		addr:        env.GetString("ADDR", ":8080"),
 		apiURL:      env.GetString("EXTERNAL_URL", "localhost:4040"),
-		frontendURL: env.GetString("FRONT_END_URL", "http://localhost:4000"),
+		frontendURL: env.GetString("FRONT_END_URL", "http://localhost:5173"),
 		db: dbConfig{
 			addr:               env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmode=disable"),
 			maxOpenConnections: env.GetInt("DB_MAX_OPEN_CONNECTIONS", 30),
@@ -45,12 +45,12 @@ func main() {
 		mail: mailConfig{
 			exp:       time.Hour * 24, //1 Day To accept the Invite
 			fromEmail: env.GetString("FROM_EMAIL", "onboarding@resend.dev"),
-			// mailtrap: mailtrapConfig{
-			// 	apiKey: env.GetString("MAILTRAP_API_KEY", ""),
-			// },
-			ResendMailer: ResendMailerConfig{
-				apiKey: env.GetString("RESEND_API_KEY", ""),
+			mailtrap: mailtrapConfig{
+				apiKey: env.GetString("MAILTRAP_API_KEY", ""),
 			},
+			// ResendMailer: ResendMailerConfig{
+			// 	apiKey: env.GetString("RESEND_API_KEY", ""),
+			// },
 		},
 	}
 
@@ -74,17 +74,17 @@ func main() {
 
 	store := store.NewPostgresStorage(db)
 
-	// mailtrap, err := mailer.NewMailTrapClient(cfg.mail.mailtrap.apiKey, cfg.mail.fromEmail)
-	// if err != nil {
-	// 	logger.Fatal(err)
-	// }
-	mailer := mailer.NewResend(cfg.mail.ResendMailer.apiKey, cfg.mail.fromEmail)
+	mailtrap, err := mailer.NewMailTrapClient(cfg.mail.mailtrap.apiKey, cfg.mail.fromEmail)
+	if err != nil {
+		logger.Fatal(err)
+	}
+	// mailer := mailer.NewResend(cfg.mail.ResendMailer.apiKey, cfg.mail.fromEmail)
 
 	app := &application{
 		config: cfg,
 		store:  store,
 		logger: logger,
-		mailer: mailer,
+		mailer: mailtrap,
 	}
 
 	mux := app.mount()

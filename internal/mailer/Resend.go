@@ -54,12 +54,10 @@ func (m *ResendMailer) Send(templatefile, username, email string, data any, isSa
 		Subject: subject.String(),
 		Html:    body.String(),
 	}
-
+	var retryErr error
 	for i := 0; i < maxRetries; i++ {
-		response, err := m.client.Emails.Send(message)
-		if err != nil {
-			log.Printf("Failed to send email to %v, attempt %d of %d", email, i+1, maxRetries)
-			log.Printf("Error: %v", err.Error())
+		response, retryErr := m.client.Emails.Send(message)
+		if retryErr != nil {
 			time.Sleep(time.Second * time.Duration(i+1))
 			continue
 		}
@@ -68,5 +66,5 @@ func (m *ResendMailer) Send(templatefile, username, email string, data any, isSa
 		return nil
 	}
 
-	return fmt.Errorf("failed to send email after %d attempts", maxRetries)
+	return fmt.Errorf("failed to send email after %d attempts,error:%d", maxRetries, retryErr)
 }

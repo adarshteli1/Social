@@ -84,8 +84,9 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		ActivationURL: activationURL,
 	}
 	// FOR MAILTRAP Testing
-	// status, err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
-	err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
+	status, err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
+	//FOR RESEND
+	// err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
 	if err != nil {
 		app.logger.Errorw("Error Sending Welcoming Email", "error", err)
 		if err := app.store.Users.Delete(ctx, user.UserID); err != nil {
@@ -94,7 +95,7 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		app.internalServerError(w, r, err)
 		return
 	}
-	// app.logger.Infow("Email sent", "status code", status)  FOR MAILTRAP TESTING
+	app.logger.Infow("Email sent", "status code", status) // FOR MAILTRAP TESTING
 	if err := jsonResponse(w, http.StatusCreated, usertoken); err != nil {
 		app.internalServerError(w, r, err)
 		return
