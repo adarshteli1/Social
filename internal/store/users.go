@@ -17,7 +17,7 @@ var (
 type User struct {
 	UserID    int64    `json:"user_id"`
 	Username  string   `json:"username"`
-	Password  password `json:"-"`
+	Password  Password `json:"-"`
 	Email     string   `json:"email"`
 	CreatedAt string   `json:"created_at"`
 	IsActive  bool     `json:"is_active"`
@@ -25,6 +25,18 @@ type User struct {
 
 type UserStorage struct {
 	db *sql.DB
+}
+
+func (s *UserStorage) CreateAndInvite(ctx context.Context, user *User, token string, invitationeExpiry time.Duration) error {
+	return withTx(s.db, ctx, func(tx *sql.Tx) error {
+		if err := s.Create(ctx, tx, user); err != nil {
+			return err
+		}
+		if err := s.createUserInvitation(ctx, tx, token, invitationeExpiry, user.UserID); err != nil {
+			return err
+		}
+		return nil
+	})
 }
 
 func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error {
@@ -38,7 +50,7 @@ func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error 
 		ctx,
 		query,
 		user.Username,
-		user.Password.hash,
+		user.Password.Hash,
 		user.Email,
 	).Scan(
 		&user.UserID,
@@ -46,58 +58,13 @@ func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error 
 	)
 	if err != nil {
 		switch {
-		case err.Error() == `pq: duplicate key value violates unique constraints "users_email_key"`:
+		case err.Error() == `pq: duplicate key value violates unique constraint "users_email_key"`:
 			return ErrDuplicateEmail
-		case err.Error() == `pq: duplicate key value violates unique constraints "users_username_key"`:
+		case err.Error() == `pq: duplicate key value violates unique constraint "users_username_key"`:
 			return ErrDuplicateUsername
 		}
 	}
 	return nil
-}
-
-func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, error) {
-
-	var user User
-
-	query := `
-		SELECT user_id,username,email,created_at
-		FROM users
-		where user_id=$1
-	`
-	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
-	defer cancel()
-
-	err := s.db.QueryRowContext(
-		ctx,
-		query,
-		userId,
-	).Scan(
-		&user.UserID,
-		&user.Username,
-		&user.Email,
-		&user.CreatedAt,
-	)
-	if err != nil {
-		switch {
-		case errors.Is(err, sql.ErrNoRows):
-			return nil, ErrNotFound
-		default:
-			return nil, err
-		}
-	}
-	return &user, nil
-}
-
-func (s *UserStorage) CreateAndInvite(ctx context.Context, user *User, token string, invitationeExpiry time.Duration) error {
-	return withTx(s.db, ctx, func(tx *sql.Tx) error {
-		if err := s.Create(ctx, tx, user); err != nil {
-			return err
-		}
-		if err := s.createUserInvitation(ctx, tx, token, invitationeExpiry, user.UserID); err != nil {
-			return err
-		}
-		return nil
-	})
 }
 
 func (s *UserStorage) createUserInvitation(ctx context.Context, tx *sql.Tx, token string, expiry time.Duration, userId int64) error {
@@ -188,18 +155,6 @@ func (s *UserStorage) update(ctx context.Context, tx *sql.Tx, user *User) error 
 	return nil
 }
 
-func (s *UserStorage) deleteUserInvitation(ctx context.Context, tx *sql.Tx, userId int64) error {
-	query := `DELETE FROM user_invitations where user_id=$1 `
-	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
-	defer cancel()
-
-	_, err := tx.ExecContext(ctx, query, userId)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
 func (s *UserStorage) Delete(ctx context.Context, UserId int64) error {
 	return withTx(s.db, ctx, func(tx *sql.Tx) error {
 		if err := s.delete(ctx, tx, UserId); err != nil {
@@ -226,4 +181,49 @@ func (s *UserStorage) delete(ctx context.Context, tx *sql.Tx, userId int64) erro
 		return err
 	}
 	return nil
+}
+
+func (s *UserStorage) deleteUserInvitation(ctx context.Context, tx *sql.Tx, userId int64) error {
+	query := `DELETE FROM user_invitations where user_id=$1 `
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
+	_, err := tx.ExecContext(ctx, query, userId)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, error) {
+
+	var user User
+
+	query := `
+		SELECT user_id,username,email,created_at
+		FROM users
+		where user_id=$1
+	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
+
+	err := s.db.QueryRowContext(
+		ctx,
+		query,
+		userId,
+	).Scan(
+		&user.UserID,
+		&user.Username,
+		&user.Email,
+		&user.CreatedAt,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, ErrNotFound
+		default:
+			return nil, err
+		}
+	}
+	return &user, nil
 }

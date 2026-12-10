@@ -45,8 +45,11 @@ func main() {
 		mail: mailConfig{
 			exp:       time.Hour * 24, //1 Day To accept the Invite
 			fromEmail: env.GetString("FROM_EMAIL", "onboarding@resend.dev"),
-			sendGrid: sendGridConfig{
-				apiKey: env.GetString("SENDGRID_API_KEY", ""),
+			// mailtrap: mailtrapConfig{
+			// 	apiKey: env.GetString("MAILTRAP_API_KEY", ""),
+			// },
+			ResendMailer: ResendMailerConfig{
+				apiKey: env.GetString("RESEND_API_KEY", ""),
 			},
 		},
 	}
@@ -71,7 +74,11 @@ func main() {
 
 	store := store.NewPostgresStorage(db)
 
-	mailer := mailer.NewResend(cfg.mail.sendGrid.apiKey, cfg.mail.fromEmail)
+	// mailtrap, err := mailer.NewMailTrapClient(cfg.mail.mailtrap.apiKey, cfg.mail.fromEmail)
+	// if err != nil {
+	// 	logger.Fatal(err)
+	// }
+	mailer := mailer.NewResend(cfg.mail.ResendMailer.apiKey, cfg.mail.fromEmail)
 
 	app := &application{
 		config: cfg,

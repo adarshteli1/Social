@@ -31,13 +31,19 @@ type config struct {
 	frontendURL string
 }
 type mailConfig struct {
-	sendGrid  sendGridConfig
-	fromEmail string
-	exp       time.Duration
+	// mailtrap mailtrapConfig
+	ResendMailer ResendMailerConfig
+	fromEmail    string
+	exp          time.Duration
 }
-type sendGridConfig struct {
+
+type ResendMailerConfig struct {
 	apiKey string
 }
+
+//	type mailtrapConfig struct {
+//		apiKey string
+//	}
 type dbConfig struct {
 	addr               string
 	maxOpenConnections int

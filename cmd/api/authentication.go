@@ -12,9 +12,9 @@ import (
 )
 
 type RegisterUserPayload struct {
-	Username string `json:"username" valiadte:"required,max=255"`
-	Password string `json:"password"  valiadte:"required,min=3,max=72"`
-	Email    string `json:"email" valiadte:"required,email,max=255"`
+	Username string `json:"username" validate:"required,max=255"`
+	Password string `json:"password"  validate:"required,min=3,max=72"`
+	Email    string `json:"email" validate:"required,email,max=255"`
 }
 type UserWithToken struct {
 	*store.User
@@ -53,8 +53,8 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		app.internalServerError(w, r, err)
 		return
 	}
-	plaintoken := uuid.New().String()
-	hash := sha256.Sum256([]byte(plaintoken))
+	EmailActivationToken := uuid.New().String()
+	hash := sha256.Sum256([]byte(EmailActivationToken))
 	hashtoken := hex.EncodeToString(hash[:])
 
 	ctx := r.Context()
@@ -71,11 +71,11 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 	}
 	usertoken := &UserWithToken{
 		User:  user,
-		Token: plaintoken,
+		Token: EmailActivationToken,
 	}
 
-	activationURL := fmt.Sprintf("%s/confrim/%s ", app.config.frontendURL, plaintoken)
-	// isProdEnv := app.config.env == "production"
+	activationURL := fmt.Sprintf("%s/confirm/%s ", app.config.frontendURL, EmailActivationToken)
+	isProdEnv := app.config.env == "production"
 	vars := struct {
 		Username      string
 		ActivationURL string
@@ -83,15 +83,18 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		Username:      user.Username,
 		ActivationURL: activationURL,
 	}
-
-	err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, false)
+	// FOR MAILTRAP Testing
+	// status, err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
+	err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
 	if err != nil {
 		app.logger.Errorw("Error Sending Welcoming Email", "error", err)
 		if err := app.store.Users.Delete(ctx, user.UserID); err != nil {
 			app.logger.Errorw("Error Deleting the user")
 		}
+		app.internalServerError(w, r, err)
+		return
 	}
-
+	// app.logger.Infow("Email sent", "status code", status)  FOR MAILTRAP TESTING
 	if err := jsonResponse(w, http.StatusCreated, usertoken); err != nil {
 		app.internalServerError(w, r, err)
 		return
