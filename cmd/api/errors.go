@@ -28,7 +28,7 @@ func (app *application) conflictErr(w http.ResponseWriter, r *http.Request, err 
 	writeJSONError(w, http.StatusConflict, err.Error())
 }
 
-func (app *application) unAuthorizederr(w http.ResponseWriter, r *http.Request, err error) {
+func (app *application) unAuthorizedErr(w http.ResponseWriter, r *http.Request, err error) {
 	app.logger.Errorw("unauthorized error", "method", r.Method, "path", r.URL.Path, "error", err.Error())
 
 	writeJSONError(w, http.StatusUnauthorized, "unauthorized")

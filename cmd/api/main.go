@@ -1,6 +1,7 @@
 package main
 
 import (
+	"Social/internal/auth"
 	"Social/internal/db"
 	"Social/internal/env"
 	"Social/internal/mailer"
@@ -58,6 +59,11 @@ func main() {
 				username: env.GetString("AUTH_USERNAME", "admin"),
 				password: env.GetString("AUTH_PASSWORD", "admin"),
 			},
+			token: tokenConfig{
+				secret: env.GetString("JWT_SECRET_KEY", "example"),
+				exp:    time.Hour * 24, //1 Day
+				iss:    "Social",
+			},
 		},
 	}
 
@@ -87,11 +93,14 @@ func main() {
 	}
 	// mailer := mailer.NewResend(cfg.mail.ResendMailer.apiKey, cfg.mail.fromEmail)
 
+	jwtAuthenticator := auth.NewJWTAuthenticator(cfg.auth.token.secret, cfg.auth.token.iss, cfg.auth.token.iss)
+
 	app := &application{
-		config: cfg,
-		store:  store,
-		logger: logger,
-		mailer: mailtrap,
+		config:        cfg,
+		store:         store,
+		logger:        logger,
+		mailer:        mailtrap,
+		authenticator: jwtAuthenticator,
 	}
 
 	mux := app.mount()

@@ -7,7 +7,9 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"time"
 
+	"github.com/dgrijalva/jwt-go"
 	"github.com/google/uuid"
 )
 
@@ -19,6 +21,10 @@ type RegisterUserPayload struct {
 type UserWithToken struct {
 	*store.User
 	Token string
+}
+type TokenPayload struct {
+	Email    string `json:"email" validate:"required,email,max=255"`
+	Password string `json:"password"  validate:"required,min=3,max=72"`
 }
 
 // RegisterUser godoc
@@ -100,4 +106,60 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		app.internalServerErrorErr(w, r, err)
 		return
 	}
+}
+
+// createTokenHandler godoc
+//
+//	@Summary		Creates a token
+//	@Description	Creates a token for a user
+//	@Tags			authentication
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		TokenPayload	true	"User credentials"
+//	@Success		201		{string}	string			"Token"
+//	@Failure		400		{object}	error
+//	@Failure		401		{object}	error
+//	@Failure		500		{object}	error
+//	@Router			/authentication/token [post]
+func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Request) {
+	var payload TokenPayload
+	ctx := r.Context()
+	if err := readJson(w, r, &payload); err != nil {
+		app.badRequestErr(w, r, err)
+		return
+	}
+	if err := validate.Struct(&payload); err != nil {
+		app.badRequestErr(w, r, err)
+		return
+	}
+	user, err := app.store.Users.GetUserByEmail(ctx, payload.Email)
+	if err != nil {
+		switch err {
+		case store.ErrNotFound:
+			app.unAuthorizedBasicError(w, r, err)
+		default:
+			app.internalServerErrorErr(w, r, err)
+		}
+		return
+	}
+
+	claims := jwt.MapClaims{
+		"sub": user.UserID,
+		"exp": time.Now().Add(app.config.auth.token.exp).Unix(),
+		"iat": time.Now().Unix(),
+		"nbf": time.Now().Unix(),
+		"iss": app.config.auth.token.iss,
+	}
+
+	token, err := app.authenticator.GenerateToken(claims)
+	if err != nil {
+		app.internalServerErrorErr(w, r, err)
+		return
+	}
+
+	if err := jsonResponse(w, http.StatusCreated, token); err != nil {
+		app.internalServerErrorErr(w, r, err)
+		return
+	}
+
 }

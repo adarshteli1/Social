@@ -227,3 +227,32 @@ func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, err
 	}
 	return &user, nil
 }
+
+func (s *UserStorage) GetUserByEmail(ctx context.Context, email string) (*User, error) {
+	var user User
+	query := `
+		SELECT user_id,username,email,password,created_at
+		FROM users
+		where email=$1 AND is_active=true
+	`
+	err := s.db.QueryRowContext(
+		ctx,
+		query,
+		&email,
+	).Scan(
+		&user.UserID,
+		&user.Username,
+		&user.Email,
+		&user.Password.Hash,
+		&user.CreatedAt,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, ErrNotFound
+		default:
+			return nil, err
+		}
+	}
+	return &user, nil
+}

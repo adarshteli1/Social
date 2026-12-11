@@ -2,6 +2,7 @@ package main
 
 import (
 	"Social/docs"
+	"Social/internal/auth"
 	"Social/internal/mailer"
 	"Social/internal/store"
 	"fmt"
@@ -17,10 +18,11 @@ import (
 )
 
 type application struct {
-	config config
-	store  store.Storage
-	logger *zap.SugaredLogger
-	mailer mailer.Client
+	config        config
+	store         store.Storage
+	logger        *zap.SugaredLogger
+	mailer        mailer.Client
+	authenticator auth.Authenticator
 }
 
 type config struct {
@@ -34,6 +36,12 @@ type config struct {
 }
 type authConfig struct {
 	basic basicConfig
+	token tokenConfig
+}
+type tokenConfig struct {
+	secret string
+	exp    time.Duration
+	iss    string
 }
 type basicConfig struct {
 	username string
@@ -96,6 +104,7 @@ func (app *application) mount() http.Handler {
 		//Public Routes
 		router.Route("/authentication", func(router chi.Router) {
 			router.Post("/user", app.registerUserHandler)
+			router.Post("/token", app.createTokenHandler)
 		})
 
 		router.Route("/users", func(router chi.Router) {
