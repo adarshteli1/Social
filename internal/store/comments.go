@@ -20,8 +20,8 @@ type CommentStore struct {
 
 func (s *CommentStore) GetPostById(ctx context.Context, postId int64) ([]Comments, error) {
 	query := `
-		SELECT c.comment_id ,c.post_id,c.user_id,c.content,c.created_at,users.username,users.id FROM comments c
-		LEFT JOIN users ON user_id=c.user_id
+		SELECT c.comment_id ,c.post_id,c.user_id,c.content,c.created_at,users.username,users.user_id FROM comments c
+		LEFT JOIN users ON users.user_id=c.user_id
 		WHERE c.post_id=$1
 		ORDER BY c.created_at DESC
 	`

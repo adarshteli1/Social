@@ -43,12 +43,11 @@ func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 //	@Tags			users
 //	@Accept			json
 //	@Produce		json
-//	@Param			user_id	path		int				true	"User ID"
-//	@Param			payload	body		FollowerUser	true	"User ID to follow"
-//	@Success		204		{string}	string			"User followed"
-//	@Failure		400		{object}	error			"User payload missing"
-//	@Failure		404		{object}	error			"User not found"
-//	@Failure		409		{object}	error			"Already following user"
+//	@Param			user_id	path		int		true	"User ID"
+//	@Success		204		{string}	string	"User followed"
+//	@Failure		400		{object}	error	"User payload missing"
+//	@Failure		404		{object}	error	"User not found"
+//	@Failure		409		{object}	error	"Already following user"
 //	@Failure		500		{object}	error
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id}/follow [put]
@@ -84,11 +83,10 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 //	@Tags			users
 //	@Accept			json
 //	@Produce		json
-//	@Param			user_id	path		int				true	"User ID"
-//	@Param			payload	body		FollowerUser	true	"User ID to unfollow"
-//	@Success		204		{string}	string			"User unfollowed"
-//	@Failure		400		{object}	error			"User payload missing"
-//	@Failure		404		{object}	error			"User not found"
+//	@Param			user_id	path		int		true	"User ID"
+//	@Success		204		{string}	string	"User unfollowed"
+//	@Failure		400		{object}	error	"User payload missing"
+//	@Failure		404		{object}	error	"User not found"
 //	@Failure		500		{object}	error
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id}/unfollow [put]

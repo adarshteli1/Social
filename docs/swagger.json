@@ -575,15 +575,6 @@
                         "name": "user_id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "User ID to follow",
-                        "name": "payload",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.FollowerUser"
-                        }
                     }
                 ],
                 "responses": {
@@ -637,15 +628,6 @@
                         "name": "user_id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "User ID to unfollow",
-                        "name": "payload",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.FollowerUser"
-                        }
                     }
                 ],
                 "responses": {
@@ -683,17 +665,6 @@
                     "type": "string",
                     "maxLength": 1000
                 },
-                "user_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "main.FollowerUser": {
-            "type": "object",
-            "required": [
-                "user_id"
-            ],
-            "properties": {
                 "user_id": {
                     "type": "integer"
                 }
@@ -851,6 +822,23 @@
                 }
             }
         },
+        "store.Roles": {
+            "type": "object",
+            "properties": {
+                "descriptsion": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "level": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "store.User": {
             "type": "object",
             "properties": {
@@ -862,6 +850,12 @@
                 },
                 "is_active": {
                     "type": "boolean"
+                },
+                "role": {
+                    "$ref": "#/definitions/store.Roles"
+                },
+                "role_id": {
+                    "type": "integer"
                 },
                 "user_id": {
                     "type": "integer"

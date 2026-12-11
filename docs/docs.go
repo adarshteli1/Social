@@ -583,15 +583,6 @@ const docTemplate = `{
                         "name": "user_id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "User ID to follow",
-                        "name": "payload",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.FollowerUser"
-                        }
                     }
                 ],
                 "responses": {
@@ -645,15 +636,6 @@ const docTemplate = `{
                         "name": "user_id",
                         "in": "path",
                         "required": true
-                    },
-                    {
-                        "description": "User ID to unfollow",
-                        "name": "payload",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.FollowerUser"
-                        }
                     }
                 ],
                 "responses": {
@@ -691,17 +673,6 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 1000
                 },
-                "user_id": {
-                    "type": "integer"
-                }
-            }
-        },
-        "main.FollowerUser": {
-            "type": "object",
-            "required": [
-                "user_id"
-            ],
-            "properties": {
                 "user_id": {
                     "type": "integer"
                 }
@@ -859,6 +830,23 @@ const docTemplate = `{
                 }
             }
         },
+        "store.Roles": {
+            "type": "object",
+            "properties": {
+                "descriptsion": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "level": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "store.User": {
             "type": "object",
             "properties": {
@@ -870,6 +858,12 @@ const docTemplate = `{
                 },
                 "is_active": {
                     "type": "boolean"
+                },
+                "role": {
+                    "$ref": "#/definitions/store.Roles"
+                },
+                "role_id": {
+                    "type": "integer"
                 },
                 "user_id": {
                     "type": "integer"

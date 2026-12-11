@@ -37,6 +37,9 @@ type Storage struct {
 		Follow(context.Context, int64, int64) error
 		UnFollow(context.Context, int64, int64) error
 	}
+	Roles interface {
+		GetRoleByName(context.Context, string) (*Roles, error)
+	}
 }
 
 func NewPostgresStorage(db *sql.DB) Storage {
@@ -45,6 +48,7 @@ func NewPostgresStorage(db *sql.DB) Storage {
 		Users:     &UserStorage{db},
 		Comments:  &CommentStore{db},
 		Followers: &Followerstore{db},
+		Roles:     &RolesStore{db},
 	}
 }
 

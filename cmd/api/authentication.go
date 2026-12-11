@@ -54,6 +54,9 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 	user := &store.User{
 		Username: payload.Username,
 		Email:    payload.Email,
+		Role: store.Roles{
+			Name: "user",
+		},
 	}
 	if err := user.Password.Set(payload.Password); err != nil {
 		app.internalServerErrorErr(w, r, err)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"Social/internal/store"
 	"context"
 	"encoding/base64"
 	"fmt"
@@ -79,4 +80,33 @@ func (app *application) BasicAuthentication() func(http.Handler) http.Handler {
 
 		})
 	}
+}
+
+func (app *application) CheckOwnership(RequiredRole string, next http.HandlerFunc) http.HandlerFunc {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user := getUserFromCtx(r)
+		post := getPostFromCtx(r)
+
+		if post.UserId == user.UserID {
+			next.ServeHTTP(w, r)
+			return
+		}
+		allowed, err := app.checkrole(r.Context(), user, RequiredRole)
+		if err != nil {
+			app.internalServerErrorErr(w, r, err)
+			return
+		}
+		if !allowed {
+			app.forbiddenError(w, r, fmt.Errorf("Forbidden"))
+			return
+		}
+	})
+}
+
+func (app *application) checkrole(ctx context.Context, user *store.User, RequiredRole string) (bool, error) {
+	role, err := app.store.Roles.GetRoleByName(ctx, RequiredRole)
+	if err != nil {
+		return false, err
+	}
+	return user.Role.Level >= role.Level, nil
 }

@@ -98,8 +98,8 @@ func (app *application) mount() http.Handler {
 				router.Use(app.postContextMiddleware)
 				router.Get("/", app.getPostHandler)
 				router.Post("/comment", app.commentHandler)
-				router.Delete("/", app.deletePostHandler)
-				router.Patch("/", app.updatePostHandler)
+				router.Delete("/", app.CheckOwnership("admin", app.deletePostHandler))
+				router.Patch("/", app.CheckOwnership("moderator", app.updatePostHandler))
 			})
 		})
 		//Public Routes

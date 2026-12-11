@@ -48,6 +48,9 @@ func generateusers(num int) []*store.User {
 		user := &store.User{
 			Username: usernames[i%len(usernames)] + fmt.Sprintf("%d", i),
 			Email:    usernames[i%len(usernames)] + fmt.Sprintf("%d", i) + "@example.com",
+			Role: store.Roles{
+				Name: "user",
+			},
 		}
 		if err := user.Password.Set("123123"); err != nil {
 			panic(err)

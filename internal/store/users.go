@@ -21,6 +21,8 @@ type User struct {
 	Email     string   `json:"email"`
 	CreatedAt string   `json:"created_at"`
 	IsActive  bool     `json:"is_active"`
+	RoleId    int64    `json:"role_id"`
+	Role      Roles    `json:"role"`
 }
 
 type UserStorage struct {
@@ -41,9 +43,13 @@ func (s *UserStorage) CreateAndInvite(ctx context.Context, user *User, token str
 
 func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error {
 	query := `	
-		INSERT INTO users(username,password,email)
-		VALUES($1,$2,$3) RETURNING user_id,created_at	
+		INSERT INTO users(username,password,email,role_id)
+		VALUES($1,$2,$3,(SELECT id from roles where id=$4)) RETURNING user_id,created_at	
 	`
+	role := user.Role.Name
+	if role == "" {
+		role = "user"
+	}
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
 	err := tx.QueryRowContext(
@@ -52,6 +58,7 @@ func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error 
 		user.Username,
 		user.Password.Hash,
 		user.Email,
+		role,
 	).Scan(
 		&user.UserID,
 		&user.CreatedAt,
@@ -62,6 +69,8 @@ func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error 
 			return ErrDuplicateEmail
 		case err.Error() == `pq: duplicate key value violates unique constraint "users_username_key"`:
 			return ErrDuplicateUsername
+		default:
+			return err
 		}
 	}
 	return nil
@@ -200,8 +209,9 @@ func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, err
 	var user User
 
 	query := `
-		SELECT user_id,username,email,created_at
+		SELECT user_id,username,email,created_at,roles.*
 		FROM users
+		JOIN roles on (users.role_id=roles.id)
 		where user_id=$1
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
@@ -216,6 +226,10 @@ func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, err
 		&user.Username,
 		&user.Email,
 		&user.CreatedAt,
+		&user.Role.Id,
+		&user.Role.Name,
+		&user.Role.Level,
+		&user.Role.Description,
 	)
 	if err != nil {
 		switch {
@@ -235,10 +249,12 @@ func (s *UserStorage) GetUserByEmail(ctx context.Context, email string) (*User, 
 		FROM users
 		where email=$1 AND is_active=true
 	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
+	defer cancel()
 	err := s.db.QueryRowContext(
 		ctx,
 		query,
-		&email,
+		email,
 	).Scan(
 		&user.UserID,
 		&user.Username,
