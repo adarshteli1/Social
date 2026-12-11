@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/dgrijalva/jwt-go"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
@@ -80,7 +80,7 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		Token: EmailActivationToken,
 	}
 
-	activationURL := fmt.Sprintf("%s/confirm/%s ", app.config.frontendURL, EmailActivationToken)
+	activationURL := fmt.Sprintf("%s/confirm/%s", app.config.frontendURL, EmailActivationToken)
 	isProdEnv := app.config.env == "production"
 	vars := struct {
 		Username      string
@@ -132,14 +132,19 @@ func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Reques
 		app.badRequestErr(w, r, err)
 		return
 	}
+
 	user, err := app.store.Users.GetUserByEmail(ctx, payload.Email)
 	if err != nil {
 		switch err {
 		case store.ErrNotFound:
-			app.unAuthorizedBasicError(w, r, err)
+			app.unAuthorizedErr(w, r, err)
 		default:
 			app.internalServerErrorErr(w, r, err)
 		}
+		return
+	}
+	if err := user.Password.ValidatePassword(payload.Password, user.Password); err != nil {
+		app.unAuthorizedErr(w, r, err)
 		return
 	}
 
@@ -149,6 +154,7 @@ func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Reques
 		"iat": time.Now().Unix(),
 		"nbf": time.Now().Unix(),
 		"iss": app.config.auth.token.iss,
+		"aud": app.config.auth.token.iss,
 	}
 
 	token, err := app.authenticator.GenerateToken(claims)

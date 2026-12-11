@@ -51,13 +51,12 @@ func (app *application) createPostHandler(w http.ResponseWriter, r *http.Request
 		app.badRequestErr(w, r, err)
 		return
 	}
-
-	userId := 1
+	user := getUserFromCtx(r)
 	post := &store.Post{
 		Title:   payload.Title,
 		Content: payload.Content,
 		Tags:    payload.Tags,
-		UserId:  int64(userId),
+		UserId:  user.UserID,
 	}
 
 	ctx := r.Context()

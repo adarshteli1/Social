@@ -36,10 +36,6 @@ func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-type FollowerUser struct {
-	UserId int64 `json:"user_id" validate:"required"`
-}
-
 // FollowUser godoc
 //
 //	@Summary		Follows a user
@@ -57,17 +53,14 @@ type FollowerUser struct {
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id}/follow [put]
 func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request) {
-	FollowerId := getUserFromCtx(r)
-
-	//revert After auth
-	var payload FollowerUser
-
-	if err := readJson(w, r, &payload); err != nil {
+	Follower := getUserFromCtx(r)
+	FollowedID, err := strconv.ParseInt(chi.URLParam(r, "user_id"), 10, 64)
+	if err != nil {
 		app.badRequestErr(w, r, err)
 		return
 	}
 	ctx := r.Context()
-	if err := app.store.Followers.Follow(ctx, payload.UserId, FollowerId.UserID); err != nil {
+	if err := app.store.Followers.Follow(ctx, FollowedID, Follower.UserID); err != nil {
 		switch err {
 		case store.ErrConflictFollow:
 			app.conflictErr(w, r, err)
@@ -100,24 +93,22 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id}/unfollow [put]
 func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Request) {
-	UnFollowerId := getUserFromCtx(r)
+	followerUser := getUserFromCtx(r)
 
-	//revert After auth
-	var payload FollowerUser
-
-	if err := readJson(w, r, &payload); err != nil {
+	unfollowedID, err := strconv.ParseInt(chi.URLParam(r, "userID"), 10, 64)
+	if err != nil {
 		app.badRequestErr(w, r, err)
 		return
 	}
 	ctx := r.Context()
-	if err := app.store.Followers.UnFollow(ctx, payload.UserId, UnFollowerId.UserID); err != nil {
-		app.internalServerErrorErr(w, r, err)
+
+	if err := app.store.Followers.UnFollow(ctx, followerUser.UserID, unfollowedID); err != nil {
+		app.badRequestErr(w, r, err)
 		return
 	}
 
 	if err := jsonResponse(w, http.StatusNoContent, nil); err != nil {
-		app.internalServerErrorErr(w, r, err)
-		return
+		app.badRequestErr(w, r, err)
 	}
 }
 

@@ -16,3 +16,6 @@ func (p *Password) Set(text string) error {
 	p.Hash = hash
 	return nil
 }
+func (p *Password) ValidatePassword(EnteredPassword string, password Password) error {
+	return bcrypt.CompareHashAndPassword(password.Hash, []byte(EnteredPassword))
+}

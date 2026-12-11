@@ -91,6 +91,7 @@ func (app *application) mount() http.Handler {
 		router.With(app.BasicAuthentication()).Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
 
 		router.Route("/posts", func(router chi.Router) {
+			router.Use(app.AuthTokenMiddleware)
 			router.Post("/", app.createPostHandler)
 
 			router.Route("/{post_id}", func(router chi.Router) {
@@ -110,10 +111,11 @@ func (app *application) mount() http.Handler {
 		router.Route("/users", func(router chi.Router) {
 			router.Put("/activate/{token}", app.activateUserhandler)
 			router.Group(func(router chi.Router) {
+				router.Use(app.AuthTokenMiddleware)
 				router.Get("/feed", app.getUserFeedHandler)
 			})
 			router.Route("/{user_id}", func(router chi.Router) {
-				router.Use(app.userMiddlerware)
+				router.Use(app.AuthTokenMiddleware)
 				router.Get("/", app.getUserHandler)
 				router.Put("/follow", app.followUserhandler)
 				router.Put("/unfollow", app.unFollowUserhandler)
