@@ -6,9 +6,13 @@ import (
 	"Social/internal/mailer"
 	"Social/internal/store"
 	"Social/internal/store/cache"
+	"context"
+	"errors"
 	"fmt"
-	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -96,7 +100,7 @@ func (app *application) mount() http.Handler {
 	router.Use(middleware.Timeout(60 * time.Second))
 
 	router.Route("/v1", func(router chi.Router) {
-		router.With(app.BasicAuthentication()).Get("/health", app.healthCheckHandler)
+		router.Get("/health", app.healthCheckHandler)
 		docsURL := fmt.Sprintf("http://%s/v1/swagger/doc.json", app.config.apiURL)
 		router.With(app.BasicAuthentication()).Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
 
@@ -150,7 +154,38 @@ func (app *application) run(mux http.Handler) error {
 		WriteTimeout: time.Second * 30,
 		ReadTimeout:  time.Second * 10,
 	}
-	log.Printf("Listinening and Serving at %s", app.config.addr)
 
-	return srv.ListenAndServe()
+	//Unbuffered Channel
+	shutdown := make(chan error)
+	go func() {
+		//Buffered Chanel With Cap 1
+		quit := make(chan os.Signal, 1)
+		//Signal Notification
+		signal.Notify(quit, syscall.SIGTERM, syscall.SIGINT)
+		s := <-quit //Channel Blocks Until Go routine Arrives
+
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+		defer cancel()
+
+		app.logger.Infow("Signal Caught", "Signal", s.String())
+
+		shutdown <- srv.Shutdown(ctx)
+		//Blocks Until Receiver arrives
+		// Stop accepting new requests
+
+	}()
+
+	err := srv.ListenAndServe()
+	if err != nil {
+		if !errors.Is(err, http.ErrServerClosed) { //If SIGTERM or SIGINT Arrives it returns with http.ErrServerClosed otherwise it goes ahead
+			return err
+		}
+	}
+	//RECEIVER IS READY: Pauses the main goroutine here until srv.Shutdown(ctx) finishes draining requests and sends its result
+	err = <-shutdown
+	if err != nil {
+		return err
+	}
+	app.logger.Infow("Server has stopped", "addr", app.config.addr, "env", app.config.env)
+	return nil
 }

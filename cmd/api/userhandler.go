@@ -2,8 +2,6 @@ package main
 
 import (
 	"Social/internal/store"
-	"context"
-	"errors"
 	"net/http"
 	"strconv"
 
@@ -154,34 +152,34 @@ func (app *application) activateUserhandler(w http.ResponseWriter, r *http.Reque
 
 }
 
-func (app *application) userMiddlerware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-
-		id := chi.URLParam(r, "user_id")
-		user_id, err := strconv.ParseInt(id, 10, 64)
-		if err != nil {
-			app.badRequestErr(w, r, err)
-			return
-		}
-
-		ctx := r.Context()
-		user, err := app.store.Users.GetUserById(ctx, user_id)
-		if err != nil {
-			switch {
-			case errors.Is(err, store.ErrNotFound):
-				app.notFoundErr(w, r, err)
-				return
-			default:
-				app.internalServerErrorErr(w, r, err)
-				return
-			}
-		}
-		ctx = context.WithValue(ctx, userCtx, user)
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
-}
-
 func getUserFromCtx(r *http.Request) *store.User {
 	user, _ := r.Context().Value(userCtx).(*store.User)
 	return user
 }
+
+// func (app *application) userMiddlerware(next http.Handler) http.Handler {
+// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+
+// 		id := chi.URLParam(r, "user_id")
+// 		user_id, err := strconv.ParseInt(id, 10, 64)
+// 		if err != nil {
+// 			app.badRequestErr(w, r, err)
+// 			return
+// 		}
+
+// 		ctx := r.Context()
+// 		user, err := app.store.Users.GetUserById(ctx, user_id)
+// 		if err != nil {
+// 			switch {
+// 			case errors.Is(err, store.ErrNotFound):
+// 				app.notFoundErr(w, r, err)
+// 				return
+// 			default:
+// 				app.internalServerErrorErr(w, r, err)
+// 				return
+// 			}
+// 		}
+// 		ctx = context.WithValue(ctx, userCtx, user)
+// 		next.ServeHTTP(w, r.WithContext(ctx))
+// 	})
+// }

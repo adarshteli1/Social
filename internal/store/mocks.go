@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"time"
+
+	"github.com/stretchr/testify/mock"
 )
 
 func NewMockStore() Storage {
@@ -14,7 +16,9 @@ func NewMockStore() Storage {
 	}
 }
 
-type MockUserStore struct{}
+type MockUserStore struct {
+	mock.Mock
+}
 type MockPostStore struct{}
 type MockCommentStore struct{}
 
@@ -45,7 +49,8 @@ func (s *MockUserStore) Delete(ctx context.Context, UserId int64) error {
 }
 
 func (s *MockUserStore) GetUserById(ctx context.Context, userId int64) (*User, error) {
-	return &User{}, nil
+	args := s.Called(userId)
+	return nil, args.Error(1)
 
 }
 

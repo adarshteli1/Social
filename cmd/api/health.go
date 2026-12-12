@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"time"
 )
 
 // HealthCheck godoc
@@ -18,6 +19,8 @@ func (app *application) healthCheckHandler(w http.ResponseWriter, r *http.Reques
 		"status":  "ok",
 		"version": version,
 	}
+	time.Sleep(time.Second * 5)
+
 	if err := writeJSON(w, http.StatusOK, data); err != nil {
 		app.internalServerErrorErr(w, r, err)
 	}

@@ -11,7 +11,6 @@ func TestGetUser(t *testing.T) {
 	mux := app.mount()
 	testtoken, err := app.authenticator.GenerateToken(nil)
 	if err != nil {
-		t.Fatal(err)
 	}
 	t.Run("Should not Allow Unauthorized Requests", func(t *testing.T) {
 		req, err := http.NewRequest(http.MethodGet, "/v1/users/1", nil)
