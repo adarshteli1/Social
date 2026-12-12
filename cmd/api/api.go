@@ -5,6 +5,7 @@ import (
 	"Social/internal/auth"
 	"Social/internal/mailer"
 	"Social/internal/store"
+	"Social/internal/store/cache"
 	"fmt"
 	"log"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 type application struct {
 	config        config
 	store         store.Storage
+	cacheStorage  cache.Storage
 	logger        *zap.SugaredLogger
 	mailer        mailer.Client
 	authenticator auth.Authenticator
@@ -33,6 +35,13 @@ type config struct {
 	mail        mailConfig
 	frontendURL string
 	auth        authConfig
+	redisCfg    redisConfig
+}
+type redisConfig struct {
+	addr    string
+	pw      string
+	db      int
+	enabled bool
 }
 type authConfig struct {
 	basic basicConfig

@@ -39,11 +39,13 @@ func (app *application) AuthTokenMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		ctx := r.Context()
-		user, err := app.store.Users.GetUserById(ctx, userID)
+
+		user, err := app.GetUser(ctx, userID)
 		if err != nil {
-			app.unAuthorizedErr(w, r, err)
+			app.notFoundErr(w, r, err)
 			return
 		}
+
 		ctx = context.WithValue(ctx, userCtx, user)
 		next.ServeHTTP(w, r.WithContext(ctx))
 
@@ -109,4 +111,21 @@ func (app *application) checkrole(ctx context.Context, user *store.User, Require
 		return false, err
 	}
 	return user.Role.Level >= role.Level, nil
+}
+
+func (app *application) GetUser(ctx context.Context, UserId int64) (*store.User, error) {
+	user, err := app.cacheStorage.Users.GET(ctx, UserId)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		user, err := app.store.Users.GetUserById(ctx, UserId)
+		if err != nil {
+			return nil, err
+		}
+		if err := app.cacheStorage.Users.SET(ctx, user); err != nil {
+			return nil, err
+		}
+	}
+	return user, nil
 }

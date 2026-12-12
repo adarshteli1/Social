@@ -6,8 +6,10 @@ import (
 	"Social/internal/env"
 	"Social/internal/mailer"
 	"Social/internal/store"
+	"Social/internal/store/cache"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 )
 
@@ -41,6 +43,12 @@ func main() {
 			maxOpenConnections: env.GetInt("DB_MAX_OPEN_CONNECTIONS", 30),
 			maxIdleConnections: env.GetInt("DB_MAX_IDLE_CONNECTIONS", 30),
 			maxIdleTime:        env.GetString("DB_IDLE_TIME", "15m"),
+		},
+		redisCfg: redisConfig{
+			addr:    env.GetString("REDIS_ADDR", "localhost:6379"),
+			pw:      env.GetString("REDIS_PW", ""),
+			db:      env.GetInt("REDIS_DB", 0),
+			enabled: env.GetBool("REDIS_ENABLES", false),
 		},
 		env: env.GetString("ENV", "devlopment"),
 
@@ -86,6 +94,14 @@ func main() {
 	logger.Info("databse Pool established")
 
 	store := store.NewPostgresStorage(db)
+	//Redis
+	var redisDB *redis.Client
+	if cfg.redisCfg.enabled {
+		redisDB = cache.NewRedisClient(cfg.redisCfg.addr, cfg.redisCfg.pw, cfg.redisCfg.db)
+		logger.Info("Redis cache Connection is Established")
+	}
+
+	cacheStore := cache.NewRedisStorage(redisDB)
 
 	mailtrap, err := mailer.NewMailTrapClient(cfg.mail.mailtrap.apiKey, cfg.mail.fromEmail)
 	if err != nil {
@@ -98,6 +114,7 @@ func main() {
 	app := &application{
 		config:        cfg,
 		store:         store,
+		cacheStorage:  cacheStore,
 		logger:        logger,
 		mailer:        mailtrap,
 		authenticator: jwtAuthenticator,
