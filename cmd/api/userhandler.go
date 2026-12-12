@@ -29,7 +29,22 @@ const userCtx userkey = "user"
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id} [get]
 func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
-	user := getUserFromCtx(r)
+	userId, err := strconv.ParseInt(chi.URLParam(r, "user_id"), 10, 64)
+	if err != nil || userId < 1 {
+		app.badRequestErr(w, r, err)
+		return
+	}
+	ctx := r.Context()
+	user, err := app.store.Users.GetUserById(ctx, userId)
+	if err != nil {
+		switch err {
+		case store.ErrNotFound:
+			app.notFoundErr(w, r, err)
+		default:
+			app.internalServerErrorErr(w, r, err)
+		}
+		return
+	}
 	if err := jsonResponse(w, http.StatusOK, user); err != nil {
 		app.internalServerErrorErr(w, r, err)
 		return
