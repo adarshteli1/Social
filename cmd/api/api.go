@@ -51,6 +51,7 @@ type tokenConfig struct {
 	secret string
 	exp    time.Duration
 	iss    string
+	aud    string
 }
 type basicConfig struct {
 	username string

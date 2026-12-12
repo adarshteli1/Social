@@ -44,7 +44,7 @@ func (s *UserStorage) CreateAndInvite(ctx context.Context, user *User, token str
 func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error {
 	query := `	
 		INSERT INTO users(username,password,email,role_id)
-		VALUES($1,$2,$3,(SELECT id from roles where id=$4)) RETURNING user_id,created_at	
+		VALUES($1,$2,$3,(SELECT id from roles where name=$4)) RETURNING user_id,created_at	
 	`
 	role := user.Role.Name
 	if role == "" {

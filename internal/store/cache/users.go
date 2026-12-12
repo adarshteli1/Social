@@ -14,10 +14,10 @@ type UsersStorage struct {
 	rdb *redis.Client
 }
 
-const RedisExpiry = time.Minute
+const RedisExpiry = time.Minute * 5
 
 func (s *UsersStorage) GET(ctx context.Context, UserID int64) (*store.User, error) {
-	cachekey := fmt.Sprintf("users-%v", UserID)
+	cachekey := fmt.Sprintf("user-%v", UserID)
 
 	var user store.User
 	data, err := s.rdb.Get(ctx, cachekey).Result()
@@ -35,7 +35,7 @@ func (s *UsersStorage) GET(ctx context.Context, UserID int64) (*store.User, erro
 	return &user, nil
 }
 func (s *UsersStorage) SET(ctx context.Context, user *store.User) error {
-	cacheKey := fmt.Sprintf("users-%v", user.UserID)
+	cacheKey := fmt.Sprintf("user-%v", user.UserID)
 	jsonData, err := json.Marshal(user)
 	if err != nil {
 		return err

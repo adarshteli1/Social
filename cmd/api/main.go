@@ -45,10 +45,10 @@ func main() {
 			maxIdleTime:        env.GetString("DB_IDLE_TIME", "15m"),
 		},
 		redisCfg: redisConfig{
-			addr:    env.GetString("REDIS_ADDR", "localhost:6379"),
+			addr:    env.GetString("REDIS_ADDR", ""),
 			pw:      env.GetString("REDIS_PW", ""),
 			db:      env.GetInt("REDIS_DB", 0),
-			enabled: env.GetBool("REDIS_ENABLES", false),
+			enabled: env.GetBool("REDIS_ENABLED", false),
 		},
 		env: env.GetString("ENV", "devlopment"),
 
@@ -71,6 +71,7 @@ func main() {
 				secret: env.GetString("JWT_SECRET_KEY", "example"),
 				exp:    time.Hour * 24, //1 Day
 				iss:    "Social",
+				aud:    "Social",
 			},
 		},
 	}

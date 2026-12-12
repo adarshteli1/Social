@@ -1,7 +1,8 @@
 package auth
 
 import (
-	"fmt"
+	"Social/internal/store"
+	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -10,13 +11,22 @@ type JWTAuthenticator struct {
 	secret string
 	iss    string
 	aud    string
+	exp    time.Duration
 }
 
 func NewJWTAuthenticator(secret, iss, aud string) *JWTAuthenticator {
 	return &JWTAuthenticator{secret: secret, iss: iss, aud: aud}
 }
 
-func (auth *JWTAuthenticator) GenerateToken(claims jwt.Claims) (string, error) {
+func (auth *JWTAuthenticator) GenerateToken(user *store.User) (string, error) {
+	claims := jwt.MapClaims{
+		"sub": user.UserID,
+		"exp": time.Now().Add(auth.exp).Unix(),
+		"iat": time.Now().Unix(),
+		"nbf": time.Now().Unix(),
+		"iss": auth.iss,
+		"aud": auth.iss,
+	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString([]byte(auth.secret))
 	if err != nil {
@@ -27,9 +37,6 @@ func (auth *JWTAuthenticator) GenerateToken(claims jwt.Claims) (string, error) {
 
 func (auth *JWTAuthenticator) ValidateToken(token string) (*jwt.Token, error) {
 	return jwt.Parse(token, func(t *jwt.Token) (any, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("Unexpected Signing Alogorithm")
-		}
 		return []byte(auth.secret), nil
 	},
 		jwt.WithExpirationRequired(),

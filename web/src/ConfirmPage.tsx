@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom'
-import { API_URL } from './App'
+import { API_URL } from './config'
 
 export const ConfirmPage = () => {
   const { token = '' } = useParams()

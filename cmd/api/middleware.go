@@ -114,11 +114,15 @@ func (app *application) checkrole(ctx context.Context, user *store.User, Require
 }
 
 func (app *application) GetUser(ctx context.Context, UserId int64) (*store.User, error) {
+	if !app.config.redisCfg.enabled {
+		return app.store.Users.GetUserById(ctx, UserId)
+	}
 	user, err := app.cacheStorage.Users.GET(ctx, UserId)
 	if err != nil {
 		return nil, err
 	}
 	if user == nil {
+		app.logger.Infow("cache miss - fetching from postgres", "user_id", UserId)
 		user, err := app.store.Users.GetUserById(ctx, UserId)
 		if err != nil {
 			return nil, err
@@ -127,5 +131,6 @@ func (app *application) GetUser(ctx context.Context, UserId int64) (*store.User,
 			return nil, err
 		}
 	}
+	app.logger.Infow("cache hit - served from redis", "user_id", UserId)
 	return user, nil
 }

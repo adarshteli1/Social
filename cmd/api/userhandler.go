@@ -35,7 +35,7 @@ func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	user, err := app.store.Users.GetUserById(ctx, userId)
+	user, err := app.GetUser(ctx, userId)
 	if err != nil {
 		switch err {
 		case store.ErrNotFound:
