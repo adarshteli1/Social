@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/adarshteli1/Social/compare/v1.0.0...v1.1.0) (2026-12-13)
+
+
+### Features
+
+* add update-version workflow ([d0a187f](https://github.com/adarshteli1/Social/commit/d0a187fa7f6573a7d87bb40fbcd9a7e112176b68))
+
 ## 1.0.0 (2026-12-13)
 
 
