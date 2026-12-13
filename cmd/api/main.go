@@ -5,6 +5,7 @@ import (
 	"Social/internal/db"
 	"Social/internal/env"
 	"Social/internal/mailer"
+	ratelimiter "Social/internal/rateLimiter"
 	"Social/internal/store"
 	"Social/internal/store/cache"
 	"time"
@@ -74,6 +75,11 @@ func main() {
 				aud:    "Social",
 			},
 		},
+		ratelimiter: ratelimiter.Config{
+			RequestsPerTimeFrame: env.GetInt("REQUESR_PER_TIME_FRAME", 20),
+			TimeFrame:            time.Second * 5,
+			Enabled:              env.GetBool("RATE_LIMITER_ENABLED", true),
+		},
 	}
 
 	//logger
@@ -112,6 +118,9 @@ func main() {
 
 	jwtAuthenticator := auth.NewJWTAuthenticator(cfg.auth.token.secret, cfg.auth.token.iss, cfg.auth.token.iss)
 
+	//RateLimiter
+	rateLimit := ratelimiter.NewFixedWindowLimiter(cfg.ratelimiter.RequestsPerTimeFrame, cfg.ratelimiter.TimeFrame)
+
 	app := &application{
 		config:        cfg,
 		store:         store,
@@ -119,6 +128,7 @@ func main() {
 		logger:        logger,
 		mailer:        mailtrap,
 		authenticator: jwtAuthenticator,
+		rateLimiter:   rateLimit,
 	}
 
 	mux := app.mount()

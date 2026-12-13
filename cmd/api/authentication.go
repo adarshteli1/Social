@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -94,8 +93,8 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 	}
 	//SEND MAIL
 	log.Println("Sleeping While Sending Mai")
-	time.Sleep(time.Second * 5)
 	// FOR MAILTRAP Testing
+	// time.Sleep(time.Second * 5)
 	status, err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)
 	//FOR RESEND
 	// err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)

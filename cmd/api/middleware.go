@@ -134,3 +134,13 @@ func (app *application) GetUser(ctx context.Context, UserId int64) (*store.User,
 	app.logger.Infow("cache hit - served from redis", "user_id", UserId)
 	return user, nil
 }
+
+func (app *application) RateLimiterMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if app.config.ratelimiter.Enabled {
+			if allowed, retryAfter := app.rateLimiter.AllowIP(r.RemoteAddr); !allowed {
+				app.rateLimitExceededResponse(w, r, retryAfter.String())
+			}
+		}
+	})
+}
