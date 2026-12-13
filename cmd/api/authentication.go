@@ -92,7 +92,7 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		ActivationURL: activationURL,
 	}
 	//SEND MAIL
-	log.Println("Sleeping While Sending Mai")
+	log.Println("Sleeping While Sending Mail")
 	// FOR MAILTRAP Testing
 	// time.Sleep(time.Second * 5)
 	status, err := app.mailer.Send(mailer.UserWelcomeTemplate, user.Username, user.Email, vars, !isProdEnv)

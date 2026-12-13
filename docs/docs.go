@@ -409,7 +409,7 @@ const docTemplate = `{
                     }
                 ],
                 "responses": {
-                    "204": {
+                    "200": {
                         "description": "User activated",
                         "schema": {
                             "type": "string"

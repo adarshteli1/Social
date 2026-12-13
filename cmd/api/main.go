@@ -37,13 +37,13 @@ func main() {
 
 	cfg := config{
 		addr:        env.GetString("ADDR", ":8080"),
-		apiURL:      env.GetString("EXTERNAL_URL", "localhost:4040"),
+		apiURL:      env.GetString("EXTERNAL_URL", "localhost:8080"),
 		frontendURL: env.GetString("FRONT_END_URL", "http://localhost:5173"),
 		db: dbConfig{
-			addr:               env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost/social?sslmode=disable"),
-			maxOpenConnections: env.GetInt("DB_MAX_OPEN_CONNECTIONS", 30),
-			maxIdleConnections: env.GetInt("DB_MAX_IDLE_CONNECTIONS", 30),
-			maxIdleTime:        env.GetString("DB_IDLE_TIME", "15m"),
+			addr:               env.GetString("DB_ADDR", ""),
+			maxOpenConnections: env.GetInt("DB_MAX_OPEN_CONNECTIONS", 2),
+			maxIdleConnections: env.GetInt("DB_MAX_IDLE_CONNECTIONS", 2),
+			maxIdleTime:        env.GetString("DB_IDLE_TIME", ""),
 		},
 		redisCfg: redisConfig{
 			addr:    env.GetString("REDIS_ADDR", ""),
@@ -55,7 +55,7 @@ func main() {
 
 		mail: mailConfig{
 			exp:       time.Hour * 24, //1 Day To accept the Invite
-			fromEmail: env.GetString("FROM_EMAIL", "onboarding@resend.dev"),
+			fromEmail: env.GetString("FROM_EMAIL", ""),
 			mailtrap: mailtrapConfig{
 				apiKey: env.GetString("MAILTRAP_API_KEY", ""),
 			},
@@ -65,8 +65,8 @@ func main() {
 		},
 		auth: authConfig{
 			basic: basicConfig{
-				username: env.GetString("AUTH_USERNAME", "admin"),
-				password: env.GetString("AUTH_PASSWORD", "admin"),
+				username: env.GetString("AUTH_USERNAME", ""),
+				password: env.GetString("AUTH_PASSWORD", ""),
 			},
 			token: tokenConfig{
 				secret: env.GetString("JWT_SECRET_KEY", "example"),
@@ -116,7 +116,7 @@ func main() {
 	}
 	// mailer := mailer.NewResend(cfg.mail.ResendMailer.apiKey, cfg.mail.fromEmail)
 
-	jwtAuthenticator := auth.NewJWTAuthenticator(cfg.auth.token.secret, cfg.auth.token.iss, cfg.auth.token.iss)
+	jwtAuthenticator := auth.NewJWTAuthenticator(cfg.auth.token.secret, cfg.auth.token.iss, cfg.auth.token.aud)
 
 	//RateLimiter
 	rateLimit := ratelimiter.NewFixedWindowLimiter(cfg.ratelimiter.RequestsPerTimeFrame, cfg.ratelimiter.TimeFrame)

@@ -130,7 +130,7 @@ func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Reque
 //	@Tags			users
 //	@Produce		json
 //	@Param			token	path		string	true	"Invitation token"
-//	@Success		204		{string}	string	"User activated"
+//	@Success		200		{string}	string	"User activated"
 //	@Failure		404		{object}	error
 //	@Failure		500		{object}	error
 //	@Router			/users/activate/{token} [put]
@@ -146,7 +146,7 @@ func (app *application) activateUserhandler(w http.ResponseWriter, r *http.Reque
 		}
 		return
 	}
-	if err := jsonResponse(w, http.StatusNoContent, ""); err != nil {
+	if err := jsonResponse(w, http.StatusOK, "Activated"); err != nil {
 		app.internalServerErrorErr(w, r, err)
 	}
 
