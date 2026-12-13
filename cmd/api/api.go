@@ -10,6 +10,7 @@ import (
 	"Social/internal/store/cache"
 	"context"
 	"errors"
+	"expvar"
 	"fmt"
 	"net/http"
 	"os"
@@ -107,6 +108,7 @@ func (app *application) mount() http.Handler {
 
 	router.Route("/v1", func(router chi.Router) {
 		router.Get("/health", app.healthCheckHandler)
+		router.With(app.BasicAuthentication()).Get("/debug/vars", expvar.Handler().ServeHTTP)
 		docsURL := fmt.Sprintf("http://%s/v1/swagger/doc.json", app.config.apiURL)
 		router.With(app.BasicAuthentication()).Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
 
