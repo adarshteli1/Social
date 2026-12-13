@@ -10,8 +10,8 @@ import (
 )
 
 var (
-	ErrDuplicateEmail    = errors.New("Email already exits")
-	ErrDuplicateUsername = errors.New("Username already exists")
+	ErrDuplicateEmail    = errors.New("email already exits")
+	ErrDuplicateUsername = errors.New("username already exists")
 )
 
 type User struct {

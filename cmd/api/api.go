@@ -91,7 +91,6 @@ func (app *application) mount() http.Handler {
 	router := chi.NewRouter()
 
 	router.Use(middleware.RequestID)
-	router.Use(middleware.RealIP)
 	router.Use(middleware.Recoverer)
 	router.Use(middleware.Logger)
 	router.Use(cors.Handler(cors.Options{
