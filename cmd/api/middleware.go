@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"net"
 	"net/http"
 	"strconv"
 	"strings"
@@ -102,6 +103,7 @@ func (app *application) CheckOwnership(RequiredRole string, next http.HandlerFun
 			app.forbiddenError(w, r, fmt.Errorf("Forbidden"))
 			return
 		}
+		next.ServeHTTP(w, r)
 	})
 }
 
@@ -123,7 +125,7 @@ func (app *application) GetUser(ctx context.Context, UserId int64) (*store.User,
 	}
 	if user == nil {
 		app.logger.Infow("cache miss - fetching from postgres", "user_id", UserId)
-		user, err := app.store.Users.GetUserById(ctx, UserId)
+		user, err = app.store.Users.GetUserById(ctx, UserId)
 		if err != nil {
 			return nil, err
 		}
@@ -138,9 +140,15 @@ func (app *application) GetUser(ctx context.Context, UserId int64) (*store.User,
 func (app *application) RateLimiterMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if app.config.ratelimiter.Enabled {
-			if allowed, retryAfter := app.rateLimiter.AllowIP(r.RemoteAddr); !allowed {
+			ip, _, err := net.SplitHostPort(r.RemoteAddr)
+			if err != nil {
+				ip = r.RemoteAddr
+			}
+			if allowed, retryAfter := app.rateLimiter.AllowIP(ip); !allowed {
 				app.rateLimitExceededResponse(w, r, retryAfter.String())
+				return
 			}
 		}
+		next.ServeHTTP(w, r)
 	})
 }

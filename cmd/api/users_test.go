@@ -7,15 +7,22 @@ import (
 )
 
 func TestGetUser(t *testing.T) {
-	app := NewTestApplication(t)
-	mux := app.mount()
-	testtoken, err := app.authenticator.GenerateToken(nil)
-	if err != nil {
+	withRedis := config{
+		redisCfg: redisConfig{
+			enabled: true,
+		},
 	}
+	app := NewTestApplication(t, withRedis)
+	mux := app.mount()
+	// testtoken, err := app.authenticator.GenerateToken(nil)
+	// if err != nil {
+	// 	t.Fatal(err)
+	// }
+	testtoken := "abc123"
 	t.Run("Should not Allow Unauthorized Requests", func(t *testing.T) {
 		req, err := http.NewRequest(http.MethodGet, "/v1/users/1", nil)
 		if err != nil {
-			t.Errorf("Error Sending the Request")
+			t.Fatalf("Error Create the Req: %v", err)
 		}
 
 		rr := executeRequest(req, mux)
@@ -24,7 +31,7 @@ func TestGetUser(t *testing.T) {
 	t.Run("Should Allow authenticated request", func(t *testing.T) {
 		req, err := http.NewRequest(http.MethodGet, "/v1/users/1", nil)
 		if err != nil {
-			t.Errorf("Error Sneding the Request")
+			t.Fatalf("Error Create the Req: %v", err)
 		}
 		req.Header.Set("Authorization", "Bearer "+testtoken)
 		rr := executeRequest(req, mux)

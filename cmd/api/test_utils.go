@@ -2,6 +2,7 @@ package main
 
 import (
 	"Social/internal/auth"
+	ratelimiter "Social/internal/rateLimiter"
 	"Social/internal/store"
 	"Social/internal/store/cache"
 	"net/http"
@@ -11,18 +12,24 @@ import (
 	"go.uber.org/zap"
 )
 
-func NewTestApplication(t *testing.T) *application {
+func NewTestApplication(t *testing.T, cfg config) *application {
 	t.Helper()
 
 	logger := zap.NewNop().Sugar()
 	mockStore := store.NewMockStore()
 	redis := cache.NewMockRedis()
 	testauth := &auth.MockAuthenticator{}
+	ratelimit := ratelimiter.NewFixedWindowLimiter(
+		cfg.ratelimiter.RequestsPerTimeFrame,
+		cfg.ratelimiter.TimeFrame,
+	)
 	return &application{
+		config:        cfg,
 		logger:        logger,
 		store:         mockStore,
 		cacheStorage:  redis,
 		authenticator: testauth,
+		rateLimiter:   ratelimit,
 	}
 }
 

@@ -49,9 +49,7 @@ func (s *MockUserStore) Delete(ctx context.Context, UserId int64) error {
 }
 
 func (s *MockUserStore) GetUserById(ctx context.Context, userId int64) (*User, error) {
-	args := s.Called(userId)
-	return nil, args.Error(1)
-
+	return &User{UserID: userId}, nil
 }
 
 func (s *MockUserStore) GetUserByEmail(ctx context.Context, email string) (*User, error) {
