@@ -1,0 +1,7 @@
+.git
+.env
+.env.*
+.envrc
+**/node_modules
+bin
+tmp
