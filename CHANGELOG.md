@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/adarshteli1/Social/compare/v1.1.0...v1.2.0) (2026-12-14)
+
+
+### Features
+
+* Add Docker and AWS build files ([5349b15](https://github.com/adarshteli1/Social/commit/5349b15da06d829614ea968dc56cee10c4e0b754))
+
 ## [1.1.0](https://github.com/adarshteli1/Social/compare/v1.0.0...v1.1.0) (2026-12-13)
 
 
