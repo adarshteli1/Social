@@ -168,7 +168,6 @@ All endpoints are prefixed with `/v1` (current API version: `1.3.0`).
 | `POST` | `/v1/authentication/token` | None | Authenticate with email/password and receive a JWT |
 | `PUT` | `/v1/users/activate/{token}` | None | Activate a user account using the email invitation token |
 | `GET` | `/v1/swagger/*` | Basic Auth | Interactive Swagger UI & OpenAPI specification |
-| `GET` | `/v1/debug/vars` | Basic Auth | Runtime `expvar` metrics |
 
 ### Protected Endpoints (`Authorization: Bearer <token>`)
 
