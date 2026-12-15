@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/adarshteli1/Social/compare/v1.2.0...v1.3.0) (2026-12-15)
+
+
+### Features
+
+* Updating MakeFile ([f9bbb2f](https://github.com/adarshteli1/Social/commit/f9bbb2fe15bc9949513379016b5ca7c399362697))
+
 ## [1.2.0](https://github.com/adarshteli1/Social/compare/v1.1.0...v1.2.0) (2026-12-14)
 
 
