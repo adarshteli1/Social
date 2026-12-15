@@ -21,17 +21,15 @@ func NewFixedWindowLimiter(limit int, window time.Duration) *FixedWindowLimiter 
 }
 
 func (r *FixedWindowLimiter) AllowIP(ip string) (bool, time.Duration) {
-	r.RLock()
-	defer r.RUnlock()
+	r.Lock()
+	defer r.Unlock()
 
 	count, exists := r.clients[ip]
 	if !exists || count < r.limit {
-		r.Lock()
 		if !exists {
 			go r.ResetCount(ip)
 		}
 		r.clients[ip]++
-		r.Unlock()
 		return true, 0
 	}
 	//if the req arrives 1st time then it will return false

@@ -40,7 +40,7 @@ func main() {
 		apiURL:      env.GetString("EXTERNAL_URL", "localhost:8080"),
 		frontendURL: env.GetString("FRONT_END_URL", "http://localhost:5173"),
 		db: dbConfig{
-			addr:               env.GetString("DB_ADDR", ""),
+			addr:               env.GetString("DB_ADDR", "postgres://admin:adminpassword@localhost:5433/social?sslmode=disable"),
 			maxOpenConnections: env.GetInt("DB_MAX_OPEN_CONNECTIONS", 2),
 			maxIdleConnections: env.GetInt("DB_MAX_IDLE_CONNECTIONS", 2),
 			maxIdleTime:        env.GetString("DB_IDLE_TIME", "2m"),
