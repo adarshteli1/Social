@@ -1,319 +1,350 @@
-# 🌐 Social Network REST API
+# 🌐 Social Network REST API & Web Client
 
-![Go](https://img.shields.io/badge/Go-1.26-00ADD8?style=for-the-badge&logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.26.2-00ADD8?style=for-the-badge&logo=go&logoColor=white)
 ![Chi](https://img.shields.io/badge/Router-Chi%20v5-00A86B?style=for-the-badge)
-![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL%2018-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Cache-Redis%206.2-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![Swagger](https://img.shields.io/badge/Docs-Swagger%202.0-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
-![Status](https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
-A scalable **RESTful Social Networking API** built with **Go**, **Chi Router**, **PostgreSQL**, and **Swagger/OpenAPI**. The project implements a layered backend architecture featuring posts, comments, user profiles, followers, feed filtering, and pagination.
+A full-stack **RESTful Social Networking API** built with **Go** (`chi/v5`, PostgreSQL, Redis) and a **React + Vite** confirmation client. The service implements stateless JWT authentication, role-based access control (RBAC), transactional account activation emails, Redis look-aside caching, per-IP rate limiting, optimistic concurrency control, and Docker/AWS CodeBuild deployment pipelines[cite: 1].
 
 ---
 
-# 📖 Table of Contents
+## 📖 Table of Contents
 
 - [Overview](#-overview)
-- [Features](#-features)
+- [Implemented Features](#-implemented-features)
 - [Tech Stack](#-tech-stack)
 - [Project Structure](#-project-structure)
 - [Architecture](#-architecture)
 - [API Endpoints](#-api-endpoints)
 - [Running the Project](#️-running-the-project)
-- [API Documentation](#-api-documentation)
-- [Future Improvements](#-future-improvements)
-- [Learning Outcomes](#-learning-outcomes)
+- [API Documentation & Observability](#-api-documentation--observability)
+- [Testing & Concurrency Verification](#-testing--concurrency-verification)
+- [CI/CD & Deployment](#-cicd--deployment)
 - [Author](#-author)
 
 ---
 
-# 📌 Overview
+## 📌 Overview
 
-Modern social platforms require fast feed aggregation, flexible filtering, concurrency-safe updates, and clear API contracts.
+Modern social platforms require low-latency feed aggregation, safe concurrent updates, strict access control, and resilient background workflows.
 
-This service provides the core backend infrastructure for a social network. It separates HTTP routing and request validation from PostgreSQL persistence while supporting database migrations and interactive Swagger documentation.
-
-The project is under active development. Authentication, authorization, account registration, email workflows, and Redis-based features are planned but not yet implemented.
-
----
-
-# ✨ Features
-
-- **Posts CRUD:** Create, retrieve, update, and delete posts.
-- **Comments:** Add comments to posts and retrieve comments with post details.
-- **Optimistic Concurrency:** Post updates use version checks to prevent conflicting updates.
-- **User Profiles:** Retrieve user profile information.
-- **Social Graph:** Follow and unfollow users.
-- **Paginated User Feed:**
-  - Aggregates posts from followed users and the authenticated user's own posts.
-  - Supports pagination with `limit` and `offset`.
-  - Supports chronological sorting with `asc` or `desc`.
-  - Supports keyword search, tag filtering, and date range filtering.
-- **Database Migrations:** Versioned SQL migrations for creating and evolving the database schema.
-- **Swagger Documentation:** Interactive API documentation served through the HTTP server.
-- **Structured Middleware:** Request IDs, real-IP detection, logging, panic recovery, and request timeouts.
+This project provides an end-to-end backend and account-activation frontend for a social platform:
+- **Layered Go Backend (`cmd/api`, `internal/`):** Separates HTTP routing, middleware, storage interfaces, Redis cache adapters, and email delivery providers[cite: 1].
+- **Transactional Onboarding & Saga Rollback:** User registration atomically persists the user and a SHA-256 hashed activation token in PostgreSQL, sends an invitation email via Mailtrap or Resend, and rolls back the user record if email delivery fails[cite: 1].
+- **React Confirmation Client (`web/`):** Vite-powered React application handling `/confirm/:token` account activation links with CORS support[cite: 1].
 
 ---
 
-# 🚀 Tech Stack
+## ✨ Implemented Features
 
-| Technology | Purpose |
-| --- | --- |
-| Go | Programming language |
-| Chi (`go-chi/chi/v5`) | HTTP routing and middleware |
-| PostgreSQL | Relational database |
-| `lib/pq` | PostgreSQL database driver |
-| Validator | Request and payload validation |
-| Swaggo | Swagger/OpenAPI generation |
-| Docker Compose | Local PostgreSQL environment |
+- **Authentication & Account Activation:**
+  - User registration (`POST /v1/authentication/user`) with bcrypt password hashing and SHA-256 hashed invitation tokens[cite: 1].
+  - Email verification (`PUT /v1/users/activate/{token}`) backed by HTML email templates (`user_invitation.tmpl`) via Mailtrap and Resend[cite: 1].
+  - Stateless JWT token generation (`POST /v1/authentication/token`) and `Bearer` token authentication middleware[cite: 1].
+  - HTTP Basic Auth protection for operational endpoints (`/v1/swagger/*` and `/v1/debug/vars`)[cite: 1].
+- **Role-Based Access Control (RBAC) & Ownership:**
+  - Hierarchical roles (`user`, `moderator`, `admin`) stored in PostgreSQL[cite: 1].
+  - Resource ownership middleware allowing post authors to manage their own posts, moderators to update posts, and admins to update or delete posts[cite: 1].
+- **Posts, Comments & Optimistic Concurrency:**
+  - Full CRUD for posts with payload validation (`go-playground/validator/v10`).
+  - Optimistic concurrency control using a `version` column on posts (`409 Conflict` on concurrent write collisions)[cite: 1].
+  - Nested comments (`POST /v1/posts/{post_id}/comment`) returned alongside post details[cite: 1].
+- **Social Graph & Filtered User Feed:**
+  - Follow and unfollow relationships (`PUT /v1/users/{user_id}/follow`, `PUT /v1/users/{user_id}/unfollow`)[cite: 1].
+  - Personalized feed (`GET /v1/users/feed`) aggregating posts from followed users and the user's own posts with `limit`, `offset`, chronological `sort` (`asc`/`desc`), full-text `search` (`pg_trgm` GIN indexes), `tags`, and `since`/`until` date filters[cite: 1].
+- **Performance, Resilience & Operations:**
+  - **Redis Caching:** Look-aside cache for user profile lookups during request authentication and profile fetches[cite: 1].
+  - **Rate Limiting:** Thread-safe fixed-window per-IP rate limiter middleware (`429 Too Many Requests` with `Retry-After` headers)[cite: 1].
+  - **Graceful Shutdown:** Signal handling (`SIGINT`, `SIGTERM`) draining active HTTP connections cleanly[cite: 1].
+  - **Structured Logging & Metrics:** Production JSON logging via `uber-go/zap` and runtime metrics via `expvar`[cite: 1].
 
 ---
 
-# 📂 Project Structure
+## 🚀 Tech Stack
+
+| Layer | Technology | Purpose |
+| --- | --- | --- |
+| **Language** | Go `1.26.2` | Core backend API and CLI tooling |
+| **HTTP Router** | `go-chi/chi/v5` & `go-chi/cors` | Routing, middleware chaining, and CORS |
+| **Database** | PostgreSQL `18.3` (`lib/pq`) | Primary relational store with `citext` and `pg_trgm` |
+| **Cache** | Redis `6.2` (`go-redis/v9`) | User lookup caching (+ Redis Commander UI) |
+| **Auth & Security** | `golang-jwt/jwt/v5`, `x/crypto` | JWT signing/validation, bcrypt, SHA-256 |
+| **Email** | `resend-go/v2`, `gopkg.in/mail.v2` | Transactional invitation emails (Resend & Mailtrap) |
+| **Validation & Docs** | `validator/v10`, `swaggo/swag` | Struct validation and OpenAPI/Swagger 2.0 UI |
+| **Logging & Testing** | `uber-go/zap`, `stretchr/testify` | Structured logging, unit tests, and mock stores |
+| **Frontend** | React + Vite (`web/`) | Account confirmation UI (`/confirm/:token`) |
+| **DevOps & Cloud** | Docker, Air, GitHub Actions, AWS ECR | Multi-stage builds, live reload, CodeBuild CI/CD[cite: 1] |
+
+---
+
+## 📂 Project Structure
 
 ```text
 Social/
 ├── cmd/
-│   ├── api/
-│   │   ├── api.go
-│   │   ├── main.go
-│   │   ├── posthandler.go
-│   │   ├── commenthandler.go
-│   │   ├── userhandler.go
-│   │   ├── feedhandler.go
-│   │   └── health.go
+│   ├── api/                        # HTTP server, routes, handlers, middleware, and tests
+│   │   ├── api.go                  # Router mounting, CORS, rate limit, RBAC, graceful shutdown
+│   │   ├── authentication.go       # Registration, activation email trigger, JWT token creation
+│   │   ├── commenthandler.go       # Comment creation handler
+│   │   ├── errors.go               # Standardized JSON error responses
+│   │   ├── feedhandler.go          # Filtered & paginated user feed handler
+│   │   ├── health.go               # Healthcheck endpoint (/v1/health)
+│   │   ├── json.go                 # JSON read/write helpers & validator setup
+│   │   ├── main.go                 # Config loading, DB/Redis/Mailer/Auth initialization
+│   │   ├── middleware.go           # JWT auth, Basic auth, RBAC ownership, Redis cache, rate limit
+│   │   ├── posthandler.go          # Posts CRUD & post context loader
+│   │   ├── userhandler.go          # User profile, follow/unfollow, account activation handlers
+│   │   └── *_test.go               # Integration & middleware tests with mock dependencies
 │   └── migrate/
-│       ├── migrations/
-│       └── seed/
-├── docs/
-│   ├── docs.go
-│   ├── swagger.json
-│   └── swagger.yaml
+│       ├── migrations/             # Sequential PostgreSQL up/down SQL migrations (000001–000015)
+│       └── seed/                   # Database seeding CLI
+├── docs/                           # Auto-generated Swagger/OpenAPI specs (docs.go, json, yaml)
 ├── internal/
-│   ├── db/
-│   ├── env/
-│   └── store/
+│   ├── auth/                       # JWT authenticator interface, implementation, and mock
+│   ├── db/                         # PostgreSQL connection pool and seed data generator
+│   ├── env/                        # Environment variable parsing helpers
+│   ├── mailer/                     # Mailer interface, Mailtrap, Resend, and HTML email templates
+│   ├── rateLimiter/                # Fixed-window IP rate limiter
+│   └── store/                      # PostgreSQL repositories (posts, users, comments, followers, roles)
+│       └── cache/                  # Redis client & user cache storage layer
 ├── scripts/
-├── docker-compose.yml
-├── Makefile
-├── go.mod
-└── go.sum
+│   ├── db.init.sql                 # Initial DB setup script
+│   └── test_concurrency.go         # Optimistic locking concurrency test script
+├── web/                            # React + Vite frontend for email confirmation
+├── .github/workflows/              # Automated security audit, release-please, and version bump
+├── buildspec.yml                   # AWS CodeBuild pipeline for Docker & Amazon ECR
+├── Dockerfile                      # Multi-stage Alpine production container (non-root user)
+├── docker-compose.yml              # Local PostgreSQL, Redis, and Redis Commander stack
+├── Makefile                        # Automation for migrations, seeding, Swagger docs, and Air
+└── .air.toml                       # Live-reload configuration with automatic Swagger regeneration
 ```
 
 ---
 
-# 🏗️ Architecture
+## 🏗️ Architecture
 
 ```text
-HTTP Request
-     │
-     ▼
-Chi Router
-     │
-     ▼
-Middleware
-     │
-     ▼
-HTTP Handlers
-     │
-     ▼
-Storage Interfaces
-     │
-     ▼
-PostgreSQL
+Client (Swagger UI / React Web App)
+               │
+               ▼
+          Chi Router
+               │
+               ▼
+   Global Middleware Stack
+   (RequestID → Recoverer → Logger → CORS → IP Rate Limiter → Timeout)
+               │
+        ┌──────┴──────────────────────┐
+        ▼                             ▼
+ Public Routes                 Protected Routes
+ • POST /authentication/user   • JWT Auth Middleware ──► Redis Cache (User Lookup)
+ • POST /authentication/token  • RBAC Ownership Check
+ • PUT  /users/activate/{tok}  • Posts, Comments, Feed, Follow/Unfollow
+ • GET  /health
+        │                             │
+        └──────────────┬──────────────┘
+                       ▼
+              Storage Interfaces
+           ┌─────────┴─────────┐
+           ▼                   ▼
+     PostgreSQL 18         Redis 6.2
 ```
 
-### Responsibilities
-
-### Router
-
-- Registers API routes.
-- Applies middleware.
-- Organizes endpoints by resource and API version.
-
-### Handlers
-
-- Parse and validate request payloads.
-- Extract route and query parameters.
-- Call storage interfaces.
-- Convert application errors into HTTP responses.
-
-### Storage
-
-- Contains database operations for users, posts, comments, and followers.
-- Keeps SQL persistence details behind interfaces.
-
-### Migrations
-
-- Define repeatable PostgreSQL schema changes.
-- Provide up and down migration workflows through the Makefile.
-
 ---
 
-# 🌐 API Endpoints
+## 🌐 API Endpoints
 
-All application endpoints are under `/v1`.
+All endpoints are prefixed with `/v1` (current API version: `1.3.0`).
 
-| Method | Endpoint | Description |
+### Public & Operational Endpoints
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/v1/health` | None | Service health, environment, and version status |
+| `POST` | `/v1/authentication/user` | None | Register a new user and send an activation email |
+| `POST` | `/v1/authentication/token` | None | Authenticate with email/password and receive a JWT |
+| `PUT` | `/v1/users/activate/{token}` | None | Activate a user account using the email invitation token |
+| `GET` | `/v1/swagger/*` | Basic Auth | Interactive Swagger UI & OpenAPI specification |
+| `GET` | `/v1/debug/vars` | Basic Auth | Runtime `expvar` metrics |
+
+### Protected Endpoints (`Authorization: Bearer <token>`)
+
+| Method | Endpoint | Access / Role | Description |
+| --- | --- | --- | --- |
+| `POST` | `/v1/posts` | Authenticated | Create a new post |
+| `GET` | `/v1/posts/{post_id}` | Authenticated | Fetch a post and its comments |
+| `PATCH` | `/v1/posts/{post_id}` | Owner or `moderator`+ | Update a post (optimistic version lock) |
+| `DELETE` | `/v1/posts/{post_id}` | Owner or `admin` | Delete a post |
+| `POST` | `/v1/posts/{post_id}/comment` | Authenticated | Add a comment to a post |
+| `GET` | `/v1/users/{user_id}` | Authenticated | Fetch a user profile (Redis-cached) |
+| `PUT` | `/v1/users/{user_id}/follow` | Authenticated | Follow a user |
+| `PUT` | `/v1/users/{user_id}/unfollow` | Authenticated | Unfollow a user |
+| `GET` | `/v1/users/feed` | Authenticated | Fetch paginated, filtered, and sorted feed |
+
+### Feed Query Parameters (`GET /v1/users/feed`)
+
+| Parameter | Type | Description |
 | --- | --- | --- |
-| GET | `/v1/health` | Health check |
-| POST | `/v1/posts` | Create a post |
-| GET | `/v1/posts/{post_id}` | Fetch a post and its comments |
-| PATCH | `/v1/posts/{post_id}` | Update a post |
-| DELETE | `/v1/posts/{post_id}` | Delete a post |
-| POST | `/v1/posts/{post_id}/comment` | Add a comment to a post |
-| GET | `/v1/users/{user_id}` | Fetch a user profile |
-| PUT | `/v1/users/{user_id}/follow` | Follow a user |
-| PUT | `/v1/users/{user_id}/unfollow` | Unfollow a user |
-| GET | `/v1/users/feed` | Fetch a filtered and paginated feed |
-
-### Feed Query Parameters
-
-| Parameter | Description |
-| --- | --- |
-| `limit` | Maximum number of records to return |
-| `offset` | Number of records to skip |
-| `sort` | Sort order: `asc` or `desc` |
-| `search` | Search text for post titles or content |
-| `tags` | Comma-separated tags to filter by |
-| `since` | Earliest post timestamp |
-| `until` | Latest post timestamp |
-
-> Authentication and authorization are still planned. Several existing API definitions reference authorization concepts, but protected identity and permission enforcement have not yet been implemented.
+| `limit` | `int` | Number of posts to return (`1`–`20`, default `10`) |
+| `offset` | `int` | Number of posts to skip for pagination |
+| `sort` | `string` | Chronological sort order: `asc` or `desc` (default `desc`) |
+| `search` | `string` | Full-text search across post titles and content |
+| `tags` | `string` | Comma-separated tags to filter by |
+| `since` | `string` | Filter posts created after (`YYYY-MM-DD HH:MM:SS`) |
+| `until` | `string` | Filter posts created before (`YYYY-MM-DD HH:MM:SS`) |
 
 ---
 
-# ⚙️ Running the Project
+## ⚙️ Running the Project
 
-## Prerequisites
+### Prerequisites
 
-- Go
-- Docker and Docker Compose
-- `golang-migrate` CLI
-- `swag` CLI for regenerating API documentation
+- **Go** `1.26+`
+- **Node.js** `18+` (for the React confirmation frontend)
+- **Docker & Docker Compose**
+- **`golang-migrate`** CLI
+- **`swag`** CLI (`go install github.com/swaggo/swag/cmd/swag@latest`)
+- **`air`** CLI (`go install github.com/air-verse/air@latest`) for live reload[cite: 1]
 
-## 1. Clone the Repository
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/adarshteli1/Social.git
+git clone [https://github.com/adarshteli1/Social.git](https://github.com/adarshteli1/Social.git)
 cd Social
 ```
 
-## 2. Start PostgreSQL
+### 2. Start PostgreSQL, Redis, and Redis Commander
 
 ```bash
-docker compose up -d db
+docker compose up -d
 ```
 
-The current Docker Compose setup starts PostgreSQL on host port `5433` and stores the database data in a persistent Docker volume.
+This starts:
+- **PostgreSQL 18.3** on `localhost:5433`
+- **Redis 6.2** on `localhost:6379`
+- **Redis Commander** web UI on `http://localhost:8082`
 
-## 3. Configure Environment Variables
+### 3. Configure Environment Variables
 
 Create a `.env` file in the project root:
 
 ```env
-ADDR=:8080
-EXTERNAL_URL=localhost:8080
+ADDR=:4040
+EXTERNAL_URL=localhost:4040
+FRONT_END_URL=http://localhost:5173
+CORS_ALLOWED_ORIGIN=http://localhost:5173
 ENV=development
+
+# Database
 DB_ADDR=postgres://admin:adminpassword@localhost:5433/social?sslmode=disable
 DB_MIGRATOR_ADDR=postgres://admin:adminpassword@localhost:5433/social?sslmode=disable
 DB_MAX_OPEN_CONNECTIONS=30
 DB_MAX_IDLE_CONNECTIONS=30
 DB_IDLE_TIME=15m
+
+# Redis
+REDIS_ADDR=localhost:6379
+REDIS_PW=
+REDIS_DB=0
+REDIS_ENABLED=true
+
+# Authentication
+AUTH_USERNAME=admin
+AUTH_PASSWORD=admin
+JWT_SECRET_KEY=replace-with-a-strong-secret
+
+# Email (Mailtrap / Resend)
+FROM_EMAIL=no-reply@example.com
+MAILTRAP_API_KEY=your-mailtrap-credentials
+RESEND_API_KEY=your-resend-api-key
+
+# Rate Limiter
+RATE_LIMITER_ENABLED=true
+REQUESR_PER_TIME_FRAME=20
 ```
 
-Use these values only for local development. Replace the database credentials for deployments and keep real environment values out of version control.
-
-## 4. Apply Migrations
+### 4. Apply Database Migrations & Seed Data
 
 ```bash
 make migrate-up
+make seed
 ```
 
-## 5. Start the API
+### 5. Start the Backend API
 
+Using **Air** (automatically loads `.env`, regenerates Swagger docs, and live-reloads)[cite: 1]:
+```bash
+make run
+```
+
+Or directly with Go:
 ```bash
 go run ./cmd/api
 ```
 
-The API will start at:
-
-```text
-http://localhost:8080
-```
-
-## Database Commands
+### 6. Start the React Confirmation Frontend (Optional)
 
 ```bash
-make migrations <migration-name>
-make migrate-up
-make migrate-down <number>
-make seed
-make gen-docs
+cd web
+npm install
+npm run dev
 ```
 
-## Regenerate Swagger Documentation
+The frontend runs on `http://localhost:5173` and handles email verification links at `/confirm/:token`[cite: 1].
 
-```bash
-make gen-docs
-```
+### Useful Makefile Commands
 
----
-
-# 📖 API Documentation
-
-After starting the server, open the Swagger UI:
-
-```text
-http://localhost:8080/v1/swagger/index.html
-```
-
-Generated Swagger files are also available in the `docs/` directory:
-
-- `docs/swagger.json`
-- `docs/swagger.yaml`
-- `docs/docs.go`
+| Command | Description |
+| --- | --- |
+| `make run` | Run the API with Air live-reload and auto-generated Swagger docs |
+| `make test` | Run the Go test suite (`go test -v ./...`) |
+| `make migrations <name>` | Create a new sequential up/down SQL migration |
+| `make migrate-up` | Apply all pending database migrations |
+| `make migrate-down <n>` | Roll back `<n>` database migrations |
+| `make seed` | Populate the database with sample users, posts, and comments |
+| `make gen-docs` | Regenerate Swagger/OpenAPI files in `docs/` |
 
 ---
 
-# 📈 Future Improvements
+## 📖 API Documentation & Observability
 
-- User registration and account creation
-- Authentication and secure credential management
-- Access and refresh tokens
-- Role-based and resource-based authorization
-- Email verification and password recovery
-- Notification emails
-- Redis integration for caching and session-related workflows
-- Redis integration for rate limiting or activity tracking
-- Unit and integration testing
-- Docker support for the complete application stack
-- Logging, metrics, tracing, and observability
-- API versioning and deployment configuration
-- Security hardening and rate limiting
-
-The exact tools and libraries for authentication, email delivery, Redis, queues, and authorization are still undecided and may be selected after the core social features are stabilized.
+- **Swagger UI:** `http://localhost:4040/v1/swagger/index.html` (protected with Basic Auth using `AUTH_USERNAME` / `AUTH_PASSWORD`)
+- **Runtime Metrics (`expvar`):** `http://localhost:4040/v1/debug/vars` (protected with Basic Auth)
+- **Redis Commander UI:** `http://localhost:8082`
 
 ---
 
-# 🎯 Learning Outcomes
+## 🧪 Testing & Concurrency Verification
 
-This project helps reinforce:
+- **Unit & Integration Tests:**
+  ```bash
+  go test -race -v ./...
+  ```
+  Covers JWT middleware authorization, Redis cache integration, and fixed-window rate limiter enforcement using mock stores and authenticators (`internal/store/mocks.go`, `internal/auth/mock.go`, `internal/store/cache/mocks.go`)[cite: 1].
 
-- Building REST APIs in Go
-- Routing with Chi
-- PostgreSQL schema design and migrations
-- Layered storage and handler architecture
-- Request validation and structured error handling
-- Feed pagination, search, filters, and sorting
-- Follow relationships and comment associations
-- Optimistic locking for concurrent updates
-- Swagger/OpenAPI API documentation
-- Incremental backend system design
+- **Optimistic Locking Concurrency Test:**
+  ```bash
+  go run scripts/test_concurrency.go
+  ```
+  Simulates concurrent `PATCH` updates against the same post to verify version-checked conflict resolution[cite: 1].
 
 ---
 
-# 👨‍💻 Author
+## 🚢 CI/CD & Deployment
 
-**Adarsh Teli**
+- **Docker Production Image (`Dockerfile`):** Multi-stage Alpine build producing a minimal static binary running under a dedicated non-root user (`appuser`) on port `4040`[cite: 1].
+- **AWS CodeBuild & ECR (`buildspec.yml`):** Automated Docker image build and push pipeline to Amazon ECR.
+- **GitHub Actions (`.github/workflows/`):**
+  - `audit.yaml` — Automated dependency and vulnerability scanning.
+  - `release-please.yaml` — Automated semantic versioning and `CHANGELOG.md` generation.
+  - `update-api-version.yaml` — Synchronizes API version constants on release.
 
-Backend Engineering Portfolio Project
+---
+
+## 👨‍💻 Author
+
+**Adarsh Teli**  
+Backend & Full-Stack Software Engineer — [GitHub](https://github.com/adarshteli1)
