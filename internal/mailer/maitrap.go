@@ -9,17 +9,23 @@ import (
 )
 
 type MailtrapClient struct {
-	FromEmail string
-	ApiKey    string
+	MailHostName string
+	MailUsername string
+	MailPassword string
+	FromEmail    string
+	ApiKey       string
 }
 
-func NewMailTrapClient(apiKey string, fromEmail string) (*MailtrapClient, error) {
+func NewMailTrapClient(MailHostName, MailUsername, MailPassword, apiKey, fromEmail string) (*MailtrapClient, error) {
 	if apiKey == "" {
 		return &MailtrapClient{}, errors.New("api key is required")
 	}
 	return &MailtrapClient{
-		FromEmail: fromEmail,
-		ApiKey:    apiKey,
+		MailHostName: MailHostName,
+		MailUsername: MailUsername,
+		MailPassword: MailPassword,
+		FromEmail:    fromEmail,
+		ApiKey:       apiKey,
 	}, nil
 }
 
@@ -47,7 +53,7 @@ func (m *MailtrapClient) Send(templatefile, username, email string, data any, is
 	message.SetHeader("Subject", subject.String())
 
 	message.AddAlternative("text/html", body.String())
-	dialer := gomail.NewDialer("sandbox.smtp.mailtrap.io", 2525, "4264c79221464f", "d9af40ee4f2765")
+	dialer := gomail.NewDialer(m.MailHostName, 2525, m.MailUsername, m.MailPassword)
 	if err := dialer.DialAndSend(message); err != nil {
 		return -1, err
 	}

@@ -665,16 +665,12 @@ const docTemplate = `{
         "main.CreateCommentPayload": {
             "type": "object",
             "required": [
-                "content",
-                "user_id"
+                "content"
             ],
             "properties": {
                 "content": {
                     "type": "string",
                     "maxLength": 1000
-                },
-                "user_id": {
-                    "type": "integer"
                 }
             }
         },

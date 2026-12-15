@@ -13,13 +13,24 @@ func Seed(store store.Storage, db *sql.DB) {
 	ctx := context.Background()
 
 	users := generateusers(50)
-	tx, _ := db.BeginTx(ctx, nil)
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		log.Println("error starting transaction", err)
+		return
+	}
+
 	for _, user := range users {
 		if err := store.Users.Create(ctx, tx, user); err != nil {
 			_ = tx.Rollback()
 			log.Println("errors creating users", err)
 			return
 		}
+	}
+
+	// new: save the users before creating posts
+	if err := tx.Commit(); err != nil {
+		log.Println("error committing users", err)
+		return
 	}
 	posts := generateposts(100, users)
 	for _, post := range posts {

@@ -44,7 +44,8 @@ func (app *application) getUserFeedHandler(w http.ResponseWriter, r *http.Reques
 	}
 
 	ctx := r.Context()
-	feed, err := app.store.Posts.GetUserFeed(ctx, int64(4), fq)
+	user_id := getUserFromCtx(r)
+	feed, err := app.store.Posts.GetUserFeed(ctx, int64(user_id.UserID), fq)
 	if err != nil {
 		app.badRequestErr(w, r, err)
 		return

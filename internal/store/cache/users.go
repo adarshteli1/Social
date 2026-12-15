@@ -26,7 +26,7 @@ func (s *UsersStorage) GET(ctx context.Context, UserID int64) (*store.User, erro
 	} else if err != nil {
 		return nil, err
 	}
-	if data == "" {
+	if data != "" {
 		if err := json.Unmarshal([]byte(data), &user); err != nil {
 			return nil, err
 		}

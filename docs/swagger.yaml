@@ -5,11 +5,8 @@ definitions:
       content:
         maxLength: 1000
         type: string
-      user_id:
-        type: integer
     required:
     - content
-    - user_id
     type: object
   main.PostPayload:
     properties:

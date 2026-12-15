@@ -6,7 +6,6 @@ import (
 )
 
 type CreateCommentPayload struct {
-	UserID  int64  `json:"user_id" validate:"required"`
 	Content string `json:"content" validate:"required,max=1000"`
 }
 
@@ -38,10 +37,11 @@ func (app *application) commentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	post := getPostFromCtx(r)
+	user := getUserFromCtx(r)
 
 	comment := &store.Comments{
 		PostId:  post.PostID,
-		UserId:  payload.UserID,
+		UserId:  user.UserID,
 		Content: payload.Content,
 	}
 	ctx := r.Context()

@@ -43,7 +43,7 @@ func main() {
 			addr:               env.GetString("DB_ADDR", ""),
 			maxOpenConnections: env.GetInt("DB_MAX_OPEN_CONNECTIONS", 2),
 			maxIdleConnections: env.GetInt("DB_MAX_IDLE_CONNECTIONS", 2),
-			maxIdleTime:        env.GetString("DB_IDLE_TIME", ""),
+			maxIdleTime:        env.GetString("DB_IDLE_TIME", "2m"),
 		},
 		redisCfg: redisConfig{
 			addr:    env.GetString("REDIS_ADDR", ""),
@@ -57,7 +57,10 @@ func main() {
 			exp:       time.Hour * 24, //1 Day To accept the Invite
 			fromEmail: env.GetString("FROM_EMAIL", ""),
 			mailtrap: mailtrapConfig{
-				apiKey: env.GetString("MAILTRAP_API_KEY", ""),
+				MailHostName: env.GetString("MAIL_HOST_NAME", ""),
+				MailUsername: env.GetString("MAIL_USER_NAME", ""),
+				MailPassword: env.GetString("MAIL_PASSWORD", " "),
+				apiKey:       env.GetString("MAILTRAP_API_KEY", ""),
 			},
 			// ResendMailer: ResendMailerConfig{
 			// 	apiKey: env.GetString("RESEND_API_KEY", ""),
@@ -65,8 +68,8 @@ func main() {
 		},
 		auth: authConfig{
 			basic: basicConfig{
-				username: env.GetString("AUTH_USERNAME", ""),
-				password: env.GetString("AUTH_PASSWORD", ""),
+				username: env.GetString("AUTH_USERNAME", "example"),
+				password: env.GetString("AUTH_PASSWORD", "example"),
 			},
 			token: tokenConfig{
 				secret: env.GetString("JWT_SECRET_KEY", "example"),
@@ -110,13 +113,13 @@ func main() {
 
 	cacheStore := cache.NewRedisStorage(redisDB)
 
-	mailtrap, err := mailer.NewMailTrapClient(cfg.mail.mailtrap.apiKey, cfg.mail.fromEmail)
+	mailtrap, err := mailer.NewMailTrapClient(cfg.mail.fromEmail, cfg.mail.mailtrap.MailHostName, cfg.mail.mailtrap.MailUsername, cfg.mail.mailtrap.MailPassword, cfg.mail.mailtrap.apiKey)
 	if err != nil {
 		logger.Fatal(err)
 	}
 	// mailer := mailer.NewResend(cfg.mail.ResendMailer.apiKey, cfg.mail.fromEmail)
 
-	jwtAuthenticator := auth.NewJWTAuthenticator(cfg.auth.token.secret, cfg.auth.token.iss, cfg.auth.token.aud)
+	jwtAuthenticator := auth.NewJWTAuthenticator(cfg.auth.token.secret, cfg.auth.token.iss, cfg.auth.token.aud, cfg.auth.token.exp)
 
 	//RateLimiter
 	rateLimit := ratelimiter.NewFixedWindowLimiter(cfg.ratelimiter.RequestsPerTimeFrame, cfg.ratelimiter.TimeFrame)

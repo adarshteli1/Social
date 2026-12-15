@@ -22,10 +22,9 @@ func NewFixedWindowLimiter(limit int, window time.Duration) *FixedWindowLimiter 
 
 func (r *FixedWindowLimiter) AllowIP(ip string) (bool, time.Duration) {
 	r.RLock()
+	defer r.RUnlock()
 
 	count, exists := r.clients[ip]
-	r.RUnlock()
-
 	if !exists || count < r.limit {
 		r.Lock()
 		if !exists {

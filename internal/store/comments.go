@@ -11,7 +11,7 @@ type Comments struct {
 	UserId    int64  `json:"user_id"`
 	Content   string `json:"content"`
 	CreatedAt string `json:"created_at"`
-	Users     User   `json:"user"`
+	Users     *User  `json:"user,omitempty"`
 }
 
 type CommentStore struct {

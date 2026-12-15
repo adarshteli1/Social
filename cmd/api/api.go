@@ -10,7 +10,6 @@ import (
 	"Social/internal/store/cache"
 	"context"
 	"errors"
-	"expvar"
 	"fmt"
 	"net/http"
 	"os"
@@ -78,7 +77,10 @@ type mailConfig struct {
 // }
 
 type mailtrapConfig struct {
-	apiKey string
+	MailHostName string
+	MailUsername string
+	MailPassword string
+	apiKey       string
 }
 type dbConfig struct {
 	addr               string
@@ -94,8 +96,8 @@ func (app *application) mount() http.Handler {
 	router.Use(middleware.Recoverer)
 	router.Use(middleware.Logger)
 	router.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{env.GetString("CORS_ALLOWED_ORIGIN", "http://localhost:5174")},
-		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedOrigins:   []string{env.GetString("CORS_ALLOWED_ORIGIN", "http://localhost:5173")},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
 		ExposedHeaders:   []string{"Link"},
 		AllowCredentials: false,
@@ -107,7 +109,6 @@ func (app *application) mount() http.Handler {
 
 	router.Route("/v1", func(router chi.Router) {
 		router.Get("/health", app.healthCheckHandler)
-		router.With(app.BasicAuthentication()).Get("/debug/vars", expvar.Handler().ServeHTTP)
 		docsURL := fmt.Sprintf("http://%s/v1/swagger/doc.json", app.config.apiURL)
 		router.With(app.BasicAuthentication()).Get("/swagger/*", httpSwagger.Handler(httpSwagger.URL(docsURL)))
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"Social/internal/store"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -71,12 +72,18 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 		app.badRequestErr(w, r, err)
 		return
 	}
+	if Follower.UserID == FollowedID {
+		app.badRequestErr(w, r, errors.New("cannot follow yourself"))
+		return
+	}
 	ctx := r.Context()
-	if err := app.store.Followers.Follow(ctx, FollowedID, Follower.UserID); err != nil {
+	if err := app.store.Followers.Follow(ctx, Follower.UserID, FollowedID); err != nil {
 		switch err {
 		case store.ErrConflictFollow:
 			app.conflictErr(w, r, err)
 			return
+		case store.ErrNotFound:
+			app.notFoundErr(w, r, err)
 		default:
 			app.internalServerErrorErr(w, r, err)
 			return
@@ -106,7 +113,7 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Request) {
 	followerUser := getUserFromCtx(r)
 
-	unfollowedID, err := strconv.ParseInt(chi.URLParam(r, "userID"), 10, 64)
+	unfollowedID, err := strconv.ParseInt(chi.URLParam(r, "user_id"), 10, 64)
 	if err != nil {
 		app.badRequestErr(w, r, err)
 		return
@@ -114,7 +121,12 @@ func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Reque
 	ctx := r.Context()
 
 	if err := app.store.Followers.UnFollow(ctx, followerUser.UserID, unfollowedID); err != nil {
-		app.badRequestErr(w, r, err)
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			app.notFoundErr(w, r, err)
+		default:
+			app.badRequestErr(w, r, err)
+		}
 		return
 	}
 
@@ -156,30 +168,3 @@ func getUserFromCtx(r *http.Request) *store.User {
 	user, _ := r.Context().Value(userCtx).(*store.User)
 	return user
 }
-
-// func (app *application) userMiddlerware(next http.Handler) http.Handler {
-// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-
-// 		id := chi.URLParam(r, "user_id")
-// 		user_id, err := strconv.ParseInt(id, 10, 64)
-// 		if err != nil {
-// 			app.badRequestErr(w, r, err)
-// 			return
-// 		}
-
-// 		ctx := r.Context()
-// 		user, err := app.store.Users.GetUserById(ctx, user_id)
-// 		if err != nil {
-// 			switch {
-// 			case errors.Is(err, store.ErrNotFound):
-// 				app.notFoundErr(w, r, err)
-// 				return
-// 			default:
-// 				app.internalServerErrorErr(w, r, err)
-// 				return
-// 			}
-// 		}
-// 		ctx = context.WithValue(ctx, userCtx, user)
-// 		next.ServeHTTP(w, r.WithContext(ctx))
-// 	})
-// }

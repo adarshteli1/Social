@@ -145,7 +145,7 @@ func (app *application) RateLimiterMiddleware(next http.Handler) http.Handler {
 				ip = r.RemoteAddr
 			}
 			if allowed, retryAfter := app.rateLimiter.AllowIP(ip); !allowed {
-				app.rateLimitExceededResponse(w, r, retryAfter.String())
+				app.rateLimitExceededResponse(w, r, strconv.Itoa(int(retryAfter.Seconds())))
 				return
 			}
 		}

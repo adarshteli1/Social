@@ -14,8 +14,8 @@ type JWTAuthenticator struct {
 	exp    time.Duration
 }
 
-func NewJWTAuthenticator(secret, iss, aud string) *JWTAuthenticator {
-	return &JWTAuthenticator{secret: secret, iss: iss, aud: aud}
+func NewJWTAuthenticator(secret, iss, aud string, exp time.Duration) *JWTAuthenticator {
+	return &JWTAuthenticator{secret: secret, iss: iss, aud: aud, exp: exp}
 }
 
 func (auth *JWTAuthenticator) GenerateToken(user *store.User) (string, error) {

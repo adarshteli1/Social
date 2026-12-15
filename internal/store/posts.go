@@ -18,7 +18,7 @@ type Post struct {
 	CreatedAt string     `json:"created_at"`
 	UpdatedAt string     `json:"updated_at"`
 	Comments  []Comments `json:"comments"`
-	User      User       `json:"user"`
+	User      *User      `json:"user,omitempty"`
 }
 
 type PostStore struct {

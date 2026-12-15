@@ -19,7 +19,7 @@ type RegisterUserPayload struct {
 }
 type UserWithToken struct {
 	*store.User
-	Token string
+	Token string // IN FUTURE TO REMOVE TOKEN FROM THE RESPONSE ADD JSON IGNORE TAGA
 }
 type TokenPayload struct {
 	Email    string `json:"email" validate:"required,email,max=255"`
