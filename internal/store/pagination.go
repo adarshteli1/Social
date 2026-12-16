@@ -26,6 +26,9 @@ func (fq PaginatedFeedQuery) Parse(r *http.Request) (PaginatedFeedQuery, error) 
 		if err != nil {
 			return fq, err
 		}
+		if l > 20 {
+			l = 20
+		}
 		fq.Limit = l
 	}
 

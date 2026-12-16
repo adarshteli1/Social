@@ -7,10 +7,12 @@ import (
 	"encoding/hex"
 	"errors"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 var (
-	ErrDuplicateEmail    = errors.New("email already exits")
+	ErrDuplicateEmail    = errors.New("email already exists")
 	ErrDuplicateUsername = errors.New("username already exists")
 )
 
@@ -63,15 +65,16 @@ func (s *UserStorage) Create(ctx context.Context, tx *sql.Tx, user *User) error 
 		&user.UserID,
 		&user.CreatedAt,
 	)
-	if err != nil {
-		switch {
-		case err.Error() == `pq: duplicate key value violates unique constraint "users_email_key"`:
+	var pqErr *pq.Error
+
+	if errors.As(err, &pqErr) {
+		switch pqErr.Constraint {
+		case "users_email_key":
 			return ErrDuplicateEmail
-		case err.Error() == `pq: duplicate key value violates unique constraint "users_username_key"`:
+		case "users_username_key":
 			return ErrDuplicateUsername
-		default:
-			return err
 		}
+		return err
 	}
 	return nil
 }
@@ -166,13 +169,14 @@ func (s *UserStorage) update(ctx context.Context, tx *sql.Tx, user *User) error 
 
 func (s *UserStorage) Delete(ctx context.Context, UserId int64) error {
 	return withTx(s.db, ctx, func(tx *sql.Tx) error {
+		if err := s.deleteUserInvitation(ctx, tx, UserId); err != nil {
+			return err
+		}
+
 		if err := s.delete(ctx, tx, UserId); err != nil {
 			return err
 		}
 
-		if err := s.deleteUserInvitation(ctx, tx, UserId); err != nil {
-			return err
-		}
 		return nil
 	})
 }
@@ -245,7 +249,7 @@ func (s *UserStorage) GetUserById(ctx context.Context, userId int64) (*User, err
 func (s *UserStorage) GetUserByEmail(ctx context.Context, email string) (*User, error) {
 	var user User
 	query := `
-		SELECT user_id,username,email,password,created_at
+		SELECT user_id,username,email,password,created_at,is_active
 		FROM users
 		where email=$1 AND is_active=true
 	`
@@ -261,6 +265,7 @@ func (s *UserStorage) GetUserByEmail(ctx context.Context, email string) (*User, 
 		&user.Email,
 		&user.Password.Hash,
 		&user.CreatedAt,
+		&user.IsActive,
 	)
 	if err != nil {
 		switch {
@@ -269,6 +274,9 @@ func (s *UserStorage) GetUserByEmail(ctx context.Context, email string) (*User, 
 		default:
 			return nil, err
 		}
+	}
+	if !user.IsActive {
+		return nil, ErrUserNotActive
 	}
 	return &user, nil
 }

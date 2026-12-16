@@ -61,6 +61,7 @@ func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64, fq Paginated
 	feed := []PostWithMetadata{} //   if a user has no posts in their feed yet, the API returns []
 	for rows.Next() {
 		var post PostWithMetadata
+		post.Post.User = &User{}
 		err := rows.Scan(
 			&post.Post.PostID,
 			&post.Post.Content,
@@ -191,7 +192,7 @@ func (s *PostStore) Update(ctx context.Context, post *Post) error {
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return ErrNotFound
+			return ErrEditConflict
 		default:
 			return err
 		}

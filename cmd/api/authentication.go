@@ -18,8 +18,8 @@ type RegisterUserPayload struct {
 	Email    string `json:"email" validate:"required,email,max=255"`
 }
 type UserWithToken struct {
-	*store.User
-	Token string // IN FUTURE TO REMOVE TOKEN FROM THE RESPONSE ADD JSON IGNORE TAGA
+	User  *store.User `json:"user"`
+	Token string      `json:"token"` // TODO: Replace tag with `json:"-"` to omit activation token from API responses in production.
 }
 type TokenPayload struct {
 	Email    string `json:"email" validate:"required,email,max=255"`
@@ -58,7 +58,7 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		},
 	}
 	if err := user.Password.Set(payload.Password); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 	EmailActivationToken := uuid.New().String()
@@ -73,7 +73,7 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		case store.ErrDuplicateUsername:
 			app.badRequestErr(w, r, err)
 		default:
-			app.internalServerErrorErr(w, r, err)
+			app.internalServerError(w, r, err)
 		}
 		return
 	}
@@ -103,12 +103,12 @@ func (app *application) registerUserHandler(w http.ResponseWriter, r *http.Reque
 		if err := app.store.Users.Delete(ctx, user.UserID); err != nil {
 			app.logger.Errorw("Error Deleting the user")
 		}
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 	app.logger.Infow("Email sent", "status code", status) // FOR MAILTRAP TESTING
 	if err := jsonResponse(w, http.StatusCreated, usertoken); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 }
@@ -143,8 +143,10 @@ func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Reques
 		switch err {
 		case store.ErrNotFound:
 			app.unAuthorizedErr(w, r, err)
+		case store.ErrUserNotActive:
+			app.userNotActive(w, r, err)
 		default:
-			app.internalServerErrorErr(w, r, err)
+			app.internalServerError(w, r, err)
 		}
 		return
 	}
@@ -155,12 +157,12 @@ func (app *application) createTokenHandler(w http.ResponseWriter, r *http.Reques
 
 	token, err := app.authenticator.GenerateToken(user)
 	if err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 
 	if err := jsonResponse(w, http.StatusCreated, token); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 

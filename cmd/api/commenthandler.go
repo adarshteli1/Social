@@ -46,12 +46,12 @@ func (app *application) commentHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	if err := app.store.Comments.Create(ctx, comment); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 
 	if err := jsonResponse(w, http.StatusCreated, comment); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 }

@@ -13,19 +13,17 @@ type MailtrapClient struct {
 	MailUsername string
 	MailPassword string
 	FromEmail    string
-	ApiKey       string
 }
 
-func NewMailTrapClient(MailHostName, MailUsername, MailPassword, apiKey, fromEmail string) (*MailtrapClient, error) {
-	if apiKey == "" {
-		return &MailtrapClient{}, errors.New("api key is required")
+func NewMailTrapClient(MailHostName, MailUsername, MailPassword, fromEmail string) (*MailtrapClient, error) {
+	if MailHostName == "" || MailUsername == "" || MailPassword == "" || fromEmail == "" {
+		return nil, errors.New("mailtrap SMTP configuration is incomplete")
 	}
 	return &MailtrapClient{
 		MailHostName: MailHostName,
 		MailUsername: MailUsername,
 		MailPassword: MailPassword,
 		FromEmail:    fromEmail,
-		ApiKey:       apiKey,
 	}, nil
 }
 

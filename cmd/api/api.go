@@ -80,7 +80,6 @@ type mailtrapConfig struct {
 	MailHostName string
 	MailUsername string
 	MailPassword string
-	apiKey       string
 }
 type dbConfig struct {
 	addr               string

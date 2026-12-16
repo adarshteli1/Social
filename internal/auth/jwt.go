@@ -25,7 +25,7 @@ func (auth *JWTAuthenticator) GenerateToken(user *store.User) (string, error) {
 		"iat": time.Now().Unix(),
 		"nbf": time.Now().Unix(),
 		"iss": auth.iss,
-		"aud": auth.iss,
+		"aud": auth.aud,
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString([]byte(auth.secret))

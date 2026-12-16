@@ -24,11 +24,14 @@ seed:
 
 .PHONY:gen-docs
 gen-docs:
-	swag init -g main.go -d cmd/api,internal/store 
+	swag init -g main.go -d cmd/api,internal/store
 	
 .PHONY:run
 run:
 	@air
 
+.PHONY: start
+start:
+	@go run ./cmd/api
 %:
 	@:	

@@ -4,6 +4,7 @@ import (
 	"Social/internal/store"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -29,7 +30,7 @@ func (app *application) AuthTokenMiddleware(next http.Handler) http.Handler {
 		token := parts[1]
 		jwtToken, err := app.authenticator.ValidateToken(token)
 		if err != nil {
-			app.unAuthorizedErr(w, r, fmt.Errorf("INvalid Token"))
+			app.unAuthorizedErr(w, r, fmt.Errorf("invalid Token"))
 			return
 		}
 		claims, _ := jwtToken.Claims.(jwt.MapClaims)
@@ -43,7 +44,12 @@ func (app *application) AuthTokenMiddleware(next http.Handler) http.Handler {
 
 		user, err := app.GetUser(ctx, userID)
 		if err != nil {
-			app.notFoundErr(w, r, err)
+			switch {
+			case errors.Is(err, store.ErrNotFound):
+				app.notFoundErr(w, r, err)
+			default:
+				app.internalServerError(w, r, err)
+			}
 			return
 		}
 
@@ -96,7 +102,7 @@ func (app *application) CheckOwnership(RequiredRole string, next http.HandlerFun
 		}
 		allowed, err := app.checkrole(r.Context(), user, RequiredRole)
 		if err != nil {
-			app.internalServerErrorErr(w, r, err)
+			app.internalServerError(w, r, err)
 			return
 		}
 		if !allowed {
@@ -119,21 +125,25 @@ func (app *application) GetUser(ctx context.Context, UserId int64) (*store.User,
 	if !app.config.redisCfg.enabled {
 		return app.store.Users.GetUserById(ctx, UserId)
 	}
+
 	user, err := app.cacheStorage.Users.GET(ctx, UserId)
+	if err != nil {
+		app.logger.Warnw("redis lookup failed; falling back to postgres", "user_id", UserId, "error", err)
+	} else if user != nil {
+		app.logger.Infow("cache hit", "user_id", UserId)
+		return user, nil
+	}
+
+	app.logger.Infow("cache miss; fetching from postgres", "user_id", UserId)
+	user, err = app.store.Users.GetUserById(ctx, UserId)
 	if err != nil {
 		return nil, err
 	}
-	if user == nil {
-		app.logger.Infow("cache miss - fetching from postgres", "user_id", UserId)
-		user, err = app.store.Users.GetUserById(ctx, UserId)
-		if err != nil {
-			return nil, err
-		}
-		if err := app.cacheStorage.Users.SET(ctx, user); err != nil {
-			return nil, err
-		}
+
+	if err := app.cacheStorage.Users.SET(ctx, user); err != nil {
+		app.logger.Warnw("failed to populate redis cache", "user_id", UserId, "error", err)
 	}
-	app.logger.Infow("cache hit - served from redis", "user_id", UserId)
+
 	return user, nil
 }
 

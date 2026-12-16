@@ -17,7 +17,7 @@ type Followerstore struct {
 	db *sql.DB
 }
 
-func (s *Followerstore) Follow(ctx context.Context, followerId, userId int64) error {
+func (s *Followerstore) Follow(ctx context.Context, userId, followerId int64) error {
 	query := `
 		INSERT INTO followers (user_id,follower_id)values($1,$2)
 	`
@@ -28,22 +28,32 @@ func (s *Followerstore) Follow(ctx context.Context, followerId, userId int64) er
 		if pqErr, ok := err.(*pq.Error); ok && pqErr.Code == "23505" {
 			return ErrConflictFollow
 		}
+		return err
 	}
 	return nil
 }
 
-func (s *Followerstore) UnFollow(ctx context.Context, followerId, userId int64) error {
+func (s *Followerstore) UnFollow(ctx context.Context, userId, followerId int64) error {
 	query := `
 		DELETE FROM followers 
-		where user_id=$1 AND follower_id=$2
+		where follower_id=$1
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
-	_, err := s.db.ExecContext(ctx, query, userId, followerId)
+
+	result, err := s.db.ExecContext(ctx, query, userId, followerId)
 	if err != nil {
-		if pqErr, ok := err.(*pq.Error); ok && pqErr.Code == "23505" {
-			return ErrConflictFollow
-		}
+		return err
 	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
 	return nil
 }

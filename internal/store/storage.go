@@ -10,6 +10,8 @@ import (
 var (
 	ErrNotFound          = errors.New("resouce not found")
 	ErrConflictFollow    = errors.New("resource already exits")
+	ErrUserNotActive     = errors.New("user account is not activated")
+	ErrEditConflict      = errors.New("edit conflict")
 	QueryTimeOutDuration = time.Second * 5
 )
 

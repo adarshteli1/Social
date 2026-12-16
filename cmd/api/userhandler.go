@@ -40,12 +40,12 @@ func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 		case store.ErrNotFound:
 			app.notFoundErr(w, r, err)
 		default:
-			app.internalServerErrorErr(w, r, err)
+			app.internalServerError(w, r, err)
 		}
 		return
 	}
 	if err := jsonResponse(w, http.StatusOK, user); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 }
@@ -66,18 +66,18 @@ func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id}/follow [put]
 func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request) {
-	Follower := getUserFromCtx(r)
+	User := getUserFromCtx(r)
 	FollowedID, err := strconv.ParseInt(chi.URLParam(r, "user_id"), 10, 64)
 	if err != nil {
 		app.badRequestErr(w, r, err)
 		return
 	}
-	if Follower.UserID == FollowedID {
+	if User.UserID == FollowedID {
 		app.badRequestErr(w, r, errors.New("cannot follow yourself"))
 		return
 	}
 	ctx := r.Context()
-	if err := app.store.Followers.Follow(ctx, Follower.UserID, FollowedID); err != nil {
+	if err := app.store.Followers.Follow(ctx, User.UserID, FollowedID); err != nil {
 		switch err {
 		case store.ErrConflictFollow:
 			app.conflictErr(w, r, err)
@@ -85,13 +85,13 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 		case store.ErrNotFound:
 			app.notFoundErr(w, r, err)
 		default:
-			app.internalServerErrorErr(w, r, err)
+			app.internalServerError(w, r, err)
 			return
 		}
 
 	}
 	if err := jsonResponse(w, http.StatusNoContent, nil); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 		return
 	}
 }
@@ -111,7 +111,7 @@ func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id}/unfollow [put]
 func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Request) {
-	followerUser := getUserFromCtx(r)
+	User := getUserFromCtx(r)
 
 	unfollowedID, err := strconv.ParseInt(chi.URLParam(r, "user_id"), 10, 64)
 	if err != nil {
@@ -120,7 +120,7 @@ func (app *application) unFollowUserhandler(w http.ResponseWriter, r *http.Reque
 	}
 	ctx := r.Context()
 
-	if err := app.store.Followers.UnFollow(ctx, followerUser.UserID, unfollowedID); err != nil {
+	if err := app.store.Followers.UnFollow(ctx, User.UserID, unfollowedID); err != nil {
 		switch {
 		case errors.Is(err, store.ErrNotFound):
 			app.notFoundErr(w, r, err)
@@ -154,12 +154,12 @@ func (app *application) activateUserhandler(w http.ResponseWriter, r *http.Reque
 		case store.ErrNotFound:
 			app.notFoundErr(w, r, err)
 		default:
-			app.internalServerErrorErr(w, r, err)
+			app.internalServerError(w, r, err)
 		}
 		return
 	}
 	if err := jsonResponse(w, http.StatusOK, "Activated"); err != nil {
-		app.internalServerErrorErr(w, r, err)
+		app.internalServerError(w, r, err)
 	}
 
 }

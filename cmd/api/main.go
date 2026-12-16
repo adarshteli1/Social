@@ -59,8 +59,7 @@ func main() {
 			mailtrap: mailtrapConfig{
 				MailHostName: env.GetString("MAIL_HOST_NAME", ""),
 				MailUsername: env.GetString("MAIL_USER_NAME", ""),
-				MailPassword: env.GetString("MAIL_PASSWORD", " "),
-				apiKey:       env.GetString("MAILTRAP_API_KEY", ""),
+				MailPassword: env.GetString("MAIL_PASSWORD", ""),
 			},
 			// ResendMailer: ResendMailerConfig{
 			// 	apiKey: env.GetString("RESEND_API_KEY", ""),
@@ -113,7 +112,9 @@ func main() {
 
 	cacheStore := cache.NewRedisStorage(redisDB)
 
-	mailtrap, err := mailer.NewMailTrapClient(cfg.mail.fromEmail, cfg.mail.mailtrap.MailHostName, cfg.mail.mailtrap.MailUsername, cfg.mail.mailtrap.MailPassword, cfg.mail.mailtrap.apiKey)
+	//MAIL
+
+	mailtrap, err := mailer.NewMailTrapClient(cfg.mail.mailtrap.MailHostName, cfg.mail.mailtrap.MailUsername, cfg.mail.mailtrap.MailPassword, cfg.mail.fromEmail)
 	if err != nil {
 		logger.Fatal(err)
 	}
