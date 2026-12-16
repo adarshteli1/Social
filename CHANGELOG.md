@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/adarshteli1/Social/compare/v1.5.0...v1.5.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* improve social API reliability and error handling ([c1cf0ff](https://github.com/adarshteli1/Social/commit/c1cf0ffa02a44bc404b210c6bd8abb22439452eb))
+
 ## [1.5.0](https://github.com/adarshteli1/Social/compare/v1.4.0...v1.5.0) (2026-12-15)
 
 
