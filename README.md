@@ -8,7 +8,7 @@
 ![Swagger](https://img.shields.io/badge/Docs-Swagger%202.0-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
-A full-stack **RESTful Social Networking API** built with **Go** (`chi/v5`, PostgreSQL, Redis) and a **React + Vite** confirmation client. The service implements stateless JWT authentication, role-based access control (RBAC), transactional account activation emails, Redis look-aside caching, per-IP rate limiting, optimistic concurrency control, and Docker/AWS CodeBuild deployment pipelines[cite: 1].
+A full-stack **RESTful Social Networking API** built with **Go** (`chi/v5`, PostgreSQL, Redis) and a **React + Vite** confirmation client. The service implements stateless JWT authentication, role-based access control (RBAC), transactional account activation emails, Redis look-aside caching, per-IP rate limiting, optimistic concurrency control, and Docker containerization[cite: 1].
 
 ---
 
@@ -23,7 +23,7 @@ A full-stack **RESTful Social Networking API** built with **Go** (`chi/v5`, Post
 - [Running the Project](#️-running-the-project)
 - [API Documentation & Observability](#-api-documentation--observability)
 - [Testing & Concurrency Verification](#-testing--concurrency-verification)
-- [CI/CD & Deployment](#-cicd--deployment)
+- [CI/CD](#-cicd--deployment)
 - [Author](#-author)
 
 ---
@@ -77,7 +77,7 @@ This project provides an end-to-end backend and account-activation frontend for 
 | **Validation & Docs** | `validator/v10`, `swaggo/swag` | Struct validation and OpenAPI/Swagger 2.0 UI |
 | **Logging & Testing** | `uber-go/zap`, `stretchr/testify` | Structured logging, unit tests, and mock stores |
 | **Frontend** | React + Vite (`web/`) | Account confirmation UI (`/confirm/:token`) |
-| **DevOps & Cloud** | Docker, Air, GitHub Actions, AWS ECR | Multi-stage builds, live reload, CodeBuild CI/CD[cite: 1] |
+| **DevOps & Tools** | Docker, Air, GitHub Actions | Multi-stage builds, live reload [cite: 1] |
 
 ---
 
@@ -331,17 +331,13 @@ The frontend runs on `http://localhost:5173` and handles email verification link
   Simulates concurrent `PATCH` updates against the same post to verify version-checked conflict resolution[cite: 1].
 
 ---
+## 🚀 CI/CD
 
-## 🚢 CI/CD & Deployment
-
-- **Docker Production Image (`Dockerfile`):** Multi-stage Alpine build producing a minimal static binary running under a dedicated non-root user (`appuser`) on port `4040`[cite: 1].
-- **AWS CodeBuild & ECR (`buildspec.yml`):** Automated Docker image build and push pipeline to Amazon ECR.
+- **Docker Production Image (`Dockerfile`):** Multi-stage Alpine build producing a minimal static binary running under a dedicated non-root user (`appuser`) on port `4040`.
 - **GitHub Actions (`.github/workflows/`):**
   - `audit.yaml` — Automated dependency and vulnerability scanning.
   - `release-please.yaml` — Automated semantic versioning and `CHANGELOG.md` generation.
   - `update-api-version.yaml` — Synchronizes API version constants on release.
-
----
 
 ## 👨‍💻 Author
 
