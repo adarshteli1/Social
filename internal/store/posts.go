@@ -32,22 +32,36 @@ type PostWithMetadata struct {
 
 func (s *PostStore) GetUserFeed(ctx context.Context, user_id int64, fq PaginatedFeedQuery) ([]PostWithMetadata, error) {
 	query := `
-		SELECT 
-			p.post_id,p.content,p.title,p.user_id,p.tags,p.created_at,p.version,u.username,
-			COUNT(DISTINCT c.comment_id) as comments_count
-		from posts p
-		left join comments c ON c.post_id=p.post_id
-		left join users u on p.user_id=u.user_id
-		LEFT JOIN followers f ON f.user_id = p.user_id AND f.follower_id = $1
-		WHERE
-			(f.follower_id = $1 OR p.user_id = $1)
-			AND (p.title ILIKE '%' || $4 || '%' OR p.content ILIKE '%' || $4 || '%')
-			AND ($5::varchar[] IS NULL OR cardinality($5::varchar[]) = 0 OR p.tags @> $5)
-			AND ($6 = '' OR p.created_at >= $6::timestamp)
-			AND ($7 = '' OR p.created_at <= $7::timestamp)
-		group by p.post_id,u.username
-		order by p.created_at ` + fq.Sort + `
-		limit $2 offset $3;
+		SELECT
+            p.post_id,
+            p.content,
+            p.title,
+            p.user_id,
+            p.tags,
+            p.created_at,
+            p.version,
+            u.username,
+            COUNT(DISTINCT c.comment_id) AS comments_count
+        FROM posts p
+        LEFT JOIN comments c ON c.post_id = p.post_id
+        LEFT JOIN users u ON p.user_id = u.user_id
+        WHERE
+            (
+                p.user_id = $1
+                OR EXISTS (
+                    SELECT 1
+                    FROM followers f
+                    WHERE f.follower_id = $1
+                      AND f.user_id = p.user_id
+                )
+            )
+            AND (p.title ILIKE '%' || $4 || '%' OR p.content ILIKE '%' || $4 || '%')
+            AND ($5::varchar[] IS NULL OR cardinality($5::varchar[]) = 0 OR p.tags @> $5)
+          	AND (NULLIF($6, '') IS NULL OR p.created_at >= NULLIF($6, '')::timestamp)
+			AND (NULLIF($7, '') IS NULL OR p.created_at <= NULLIF($7, '')::timestamp)
+        GROUP BY p.post_id, u.username
+        ORDER BY p.created_at desc
+        LIMIT $2 OFFSET $3;
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()

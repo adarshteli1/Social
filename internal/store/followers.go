@@ -8,22 +8,22 @@ import (
 )
 
 type Follower struct {
-	UserId     int64  `json:"user_id"`
-	FollowerId int64  `json:"follower_id"`
-	CreatedAt  string `json:"created_at"`
+	FollowedTargetId int64  `json:"user_id"`
+	FollowerId       int64  `json:"follower_id"`
+	CreatedAt        string `json:"created_at"`
 }
 
 type Followerstore struct {
 	db *sql.DB
 }
 
-func (s *Followerstore) Follow(ctx context.Context, userId, followerId int64) error {
+func (s *Followerstore) Follow(ctx context.Context, FollowerId, FollowedTargetId int64) error {
 	query := `
 		INSERT INTO followers (user_id,follower_id)values($1,$2)
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
-	_, err := s.db.ExecContext(ctx, query, userId, followerId)
+	_, err := s.db.ExecContext(ctx, query, FollowedTargetId, FollowerId)
 	if err != nil {
 		if pqErr, ok := err.(*pq.Error); ok && pqErr.Code == "23505" {
 			return ErrConflictFollow
@@ -33,15 +33,15 @@ func (s *Followerstore) Follow(ctx context.Context, userId, followerId int64) er
 	return nil
 }
 
-func (s *Followerstore) UnFollow(ctx context.Context, userId, followerId int64) error {
+func (s *Followerstore) UnFollow(ctx context.Context, FollowerId, FollowedTargetId int64) error {
 	query := `
 		DELETE FROM followers 
-		where follower_id=$1
+		where follower_id=$1 and user_id=$2
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeOutDuration)
 	defer cancel()
 
-	result, err := s.db.ExecContext(ctx, query, userId, followerId)
+	result, err := s.db.ExecContext(ctx, query, FollowerId, FollowedTargetId)
 	if err != nil {
 		return err
 	}

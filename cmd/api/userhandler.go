@@ -66,18 +66,18 @@ func (app *application) getUserHandler(w http.ResponseWriter, r *http.Request) {
 //	@Security		ApiKeyAuth
 //	@Router			/users/{user_id}/follow [put]
 func (app *application) followUserhandler(w http.ResponseWriter, r *http.Request) {
-	User := getUserFromCtx(r)
-	FollowedID, err := strconv.ParseInt(chi.URLParam(r, "user_id"), 10, 64)
+	FollowerID := getUserFromCtx(r)
+	FollowedTargetID, err := strconv.ParseInt(chi.URLParam(r, "user_id"), 10, 64)
 	if err != nil {
 		app.badRequestErr(w, r, err)
 		return
 	}
-	if User.UserID == FollowedID {
+	if FollowerID.UserID == FollowedTargetID {
 		app.badRequestErr(w, r, errors.New("cannot follow yourself"))
 		return
 	}
 	ctx := r.Context()
-	if err := app.store.Followers.Follow(ctx, User.UserID, FollowedID); err != nil {
+	if err := app.store.Followers.Follow(ctx, FollowerID.UserID, FollowedTargetID); err != nil {
 		switch err {
 		case store.ErrConflictFollow:
 			app.conflictErr(w, r, err)

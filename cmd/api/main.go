@@ -88,7 +88,7 @@ func main() {
 	logger := zap.Must(zap.NewProduction()).Sugar()
 	defer logger.Sync()
 
-	//databae
+	//database
 	db, err := db.New(
 		cfg.db.addr,
 		cfg.db.maxOpenConnections,
